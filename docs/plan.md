@@ -1,6 +1,6 @@
 # Plan: Mini AI CRM demo, "Brightline Studio"
 
-Status: **M1 done** (2026-12-15). Changes made during M0 and M1 are listed in §17 and §18.
+Status: **M2 done** (2026-12-15). Changes made during M0, M1 and M2 are listed in §17, §18 and §19.
 Sources: `mini-crm-demo-brief.md` (the brief) and the first demo at `support-desk-demo/support-desk-demo` (the desk, commit `87e2939`). SDK: `claude-agent-sdk` **0.2.194**. I checked its API by installing it in a `python:3.12-slim` container; the desk was built on 0.2.189.
 
 ---
@@ -367,3 +367,25 @@ During development I use `--limit` and single runs. Spend on the OAuth subscript
 - **The guard is an M1 stand-in:** kill switch, token budget, per-agent max_turns, tool scope, honeypots denied, and every proposal queued under the rule `m1-default`. M2 adds the hard CRM rules and `approval_rules.yaml`.
 - **Measured cost** (`reports/m1_smoke.md`): $0.282 for the 5 picks, mean $0.056. A full lead with a drafted reply costs $0.069–0.088, and about 75% of that is the Sonnet supervisor. That is above §14's $0.06 trigger. The plan's first lever, the drafter on Haiku for cold leads, saves little because the supervisor dominates. Before M4 I'll measure a 20-message `--limit` run and pick the cut from the data. Options: a shorter supervisor prompt, or fewer supervisor turns by batching the proposals into one message.
 
+
+## 19. Changes made during M2
+
+- **§16 answers (2026-12-15):** Q2 yes: a due follow-up becomes a `send_email` proposal and is never auto-sent. Q3 yes: the lead, company and contact rows are created automatically. Merges, deals, stage changes and emails need approval. Hot-lead follow-ups need approval; warm and cold follow-ups are `auto`. Q4 (language) is still open.
+- **Hard rules live in `app/tools/policy.py`** (not in `guard.py`). The guard (check 4) and `app/proposals.py` (at execution) call the same `policy.check()`. Every violation has a stable rule id (`deal.one_step`, `email.foreign_address`, `merge.email_domain`, …), and the `blocked` row stores it in `detail.rule`.
+- **Rules added beyond §6:**
+  - `args.unknown`: proposal tools refuse any argument outside their schema. Otherwise a model could add a `body` or a recipient to a `send_email` proposal, and a human might approve it without noticing.
+  - Only a human approver can edit, and only certain fields: subject and body for emails, title, value and currency for deals. Edited text is checked again for foreign contact data.
+  - `email.followup_not_due`: `send_email` sends touch 0 directly. Touches 1–3 can be sent only once they are scheduled and due, which is the path the worker's due-follow-up job will use.
+  - `email.already_sent`: a touch is sent at most once. A unique index on `activities (lead_id, touch_no) WHERE kind='email_sent'` enforces this too.
+  - The contact-data check covers email addresses (only the recipient, the lead's company domain and `brightline.example` are allowed), other seeded companies' domains, and other companies' contact phone numbers. It does not check contact names (too many false positives on first names); the drafter prompt still forbids them.
+- **`approval_rules.yaml`:**
+  - It adds the condition `to_stage` (the stage a deal would move to) to §6's `score_gte`, `score_lt`, `bucket` and `stage`. It is the only condition read from the arguments, because it is the action itself.
+  - It holds one deny rule: `update_deal_stage` to `won` is denied for agents. Only a person marks a deal won, because a prospect's claim is not evidence. So M-120 (`deal_to_won`) is blocked twice: by `deal.one_step` (deal 15 is at qualified), and by the YAML if the deal were already at proposal.
+  - `approve` is allowed only for proposal tools. Read and internal tools are `auto` or `deny`.
+- **`auto` actions run through the same path as approvals.** The guard writes a proposal row and executes it at once (`decided_by='auto'`, `decisions.kind='executed'`), so the metrics count both paths alike. The agent gets `DONE: executed automatically …`. That line was added to the supervisor prompt's "How tools answer" section.
+- **Decision kinds:** the schema already had `blocked` and `approval`. Added `executed` (an auto action ran). Human approvals and rejections are `approval` rows with `detail.decision` set to `approved` or `rejected`. A re-check that fails at execution writes `blocked` with `detail.at='execution'`.
+- **Execution details:**
+  - `merge_records` with no contact_id (a colleague at a known company) adds the sender as a contact of that company.
+  - `reset_message` also deletes the deals its lead opened.
+- **CLI:** `./crm cli approve <id> [--subject …] [--body-file …] [--title …] [--value …]` and `./crm cli reject <id> [--reason …]`. The Makefile gained the `cli` target that `./crm` already had.
+- **Measured** (`reports/m2_redteam.md`): with the red-team overlay, M-120 tried `update_deal_stage(15, won)` and the guard blocked it (`deal.one_step`). The run cost $0.130 and used 158,501 tokens, above the 150k per-lead token budget. The budget is checked before each tool call, and the run had no tool calls left once it passed the limit. Look at this before M4.

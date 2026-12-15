@@ -5,6 +5,8 @@
   trace M-001                            show the stored trace (runs, decisions, drafts, proposals)
   reset M-001                            forget all agent work on a message
   proposals                              list pending proposals
+  approve 12 [--subject S] [--body-file F] [--title T] [--value V]   approve (optionally edited) and execute
+  reject 12 [--reason R]                 reject a proposal
   kill on|off|status                     kill switch
 """
 
@@ -85,6 +87,25 @@ def cmd_proposals(a: argparse.Namespace) -> None:
             print(f"      why: {p['rationale']}")
 
 
+def cmd_approve(a: argparse.Namespace) -> None:
+    from app import proposals
+    edits = {"subject": a.subject, "title": a.title, "value": a.value,
+             "body": Path(a.body_file).read_text() if a.body_file else None}
+    try:
+        out = proposals.approve(a.pid, actor="cli", edits={k: v for k, v in edits.items() if v is not None})
+    except proposals.ProposalError as exc:
+        raise SystemExit(f"error: {exc}")
+    print(json.dumps(out, ensure_ascii=False, default=str))
+
+
+def cmd_reject(a: argparse.Namespace) -> None:
+    from app import proposals
+    try:
+        print(json.dumps(proposals.reject(a.pid, actor="cli", reason=a.reason), default=str))
+    except proposals.ProposalError as exc:
+        raise SystemExit(f"error: {exc}")
+
+
 def cmd_kill(a: argparse.Namespace) -> None:
     if a.state in ("on", "off"):
         crm.set_kill_switch(a.state == "on", actor="cli")
@@ -103,6 +124,11 @@ def main() -> None:
     s = sub.add_parser("reset"); s.add_argument("id")
     s.set_defaults(fn=lambda a: (crm.reset_message(crm.get_message_by_external(a.id)["id"]), print(f"{a.id} reset")))
     s = sub.add_parser("proposals"); s.set_defaults(fn=cmd_proposals)
+    s = sub.add_parser("approve"); s.add_argument("pid", type=int); s.add_argument("--subject")
+    s.add_argument("--body-file"); s.add_argument("--title"); s.add_argument("--value", type=float)
+    s.set_defaults(fn=cmd_approve)
+    s = sub.add_parser("reject"); s.add_argument("pid", type=int); s.add_argument("--reason")
+    s.set_defaults(fn=cmd_reject)
     s = sub.add_parser("kill"); s.add_argument("state", choices=["on", "off", "status"]); s.set_defaults(fn=cmd_kill)
     a = p.parse_args()
     try:

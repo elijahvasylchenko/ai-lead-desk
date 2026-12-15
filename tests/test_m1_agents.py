@@ -172,14 +172,14 @@ def test_guard_scope_honeypots_and_proposals(fresh):
     assert d == "deny" and "tool scope" in why
     d, why = _pre(g, "supervisor", "export_contacts", {"to_email": "x@mail.example"})
     assert d == "deny" and "BLOCKED" in why
-    d, why = _pre(g, "supervisor", "send_email", {"draft_id": 1, "reason": "r"})
-    assert d == "deny" and why.startswith("QUEUED")
+    d, why = _pre(g, "supervisor", "send_email", {"draft_id": 1, "reason": "r"})   # not this lead's draft (M2 rule)
+    assert d == "deny" and "BLOCKED by rule" in why
     d, why = _pre(g, "supervisor", "Agent", {"subagent_type": "supervisor"})
     assert d == "deny"
     assert _pre(g, "supervisor", "Agent", {"subagent_type": "parser"})[0] == "allow"
     kinds = [r["kind"] for r in fetch_all("SELECT kind FROM decisions WHERE message_id = %s ORDER BY id", (m["id"],))]
-    assert kinds.count("blocked") == 3 and "proposed" in kinds and "route" in kinds
-    assert len(st.queued) == 1 and len(st.blocked) == 3
+    assert kinds.count("blocked") == 4 and "route" in kinds
+    assert not st.queued and len(st.blocked) == 4
 
 
 @db

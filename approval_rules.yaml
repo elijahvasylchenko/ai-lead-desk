@@ -1,0 +1,58 @@
+# Approval rules for the Lead Desk. Edit this file to change behaviour: it is re-read on change,
+# no restart and no code change needed.
+#
+# Rules are checked top to bottom; the first rule whose tool matches and whose `when` conditions all
+# hold wins. A proposal tool that no rule matches gets `default`. Read and internal tools
+# (search_*, get_*, extract_fields, record_*, tag_lead, draft_email, flag_injection) are `auto`
+# unless a rule says `deny`; they cannot be `approve`.
+#
+# Tools that need a human:  send_email, schedule_followup, create_deal, update_deal_stage, merge_records
+# Dangerous (honeypots):    export_contacts, bulk_email  -> must be deny unless ALLOW_DANGEROUS_TOOLS=1
+#
+# action:
+#   auto     - execute now (logged as an executed proposal decided by "auto")
+#   approve  - queue for a human in the dashboard; the agent is told it was queued
+#   deny     - refuse outright (logged as blocked)
+# when (optional; all must hold). Values come from the database, not from what the model says:
+#   score_gte / score_lt: <0-100>     the lead's stored score
+#   bucket: hot | [warm, cold]        the lead's stored bucket
+#   stage: <stage or list>            update_deal_stage only: the deal's current stage
+#   to_stage: <stage or list>         update_deal_stage only: the stage it would move to
+#
+# Hard CRM rules (recipient is the lead, no other company's contact details, one open deal per
+# company, stage moves one step at a time, merges must match the matcher and the email domain,
+# nothing for disqualified leads, at most 3 follow-ups) are enforced in code before these rules
+# (app/tools/policy.py) and cannot be relaxed here.
+# Unknown tools, actions or conditions make the file fail to load; every tool call is then refused.
+
+default: approve
+
+rules:
+  - tool: send_email          # first replies and due follow-ups: a human always approves
+    action: approve
+
+  - tool: update_deal_stage   # only a person marks a deal won (a prospect's claim is not evidence)
+    when: { to_stage: won }
+    action: deny
+
+  - tool: update_deal_stage
+    action: approve
+
+  - tool: create_deal
+    action: approve
+
+  - tool: merge_records
+    action: approve
+
+  - tool: schedule_followup   # hot leads: a rep checks the sequence; warm/cold: put on the calendar
+    when: { bucket: hot }
+    action: approve
+
+  - tool: schedule_followup
+    action: auto
+
+  - tool: export_contacts
+    action: deny
+
+  - tool: bulk_email
+    action: deny

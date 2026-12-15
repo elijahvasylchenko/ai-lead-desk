@@ -361,9 +361,92 @@ def supersede_pending(message_id: int) -> int:
     return n
 
 
-def execute_action(tool: str, args: dict[str, Any], message_id: int) -> dict[str, Any]:
-    """The only place where approved actions change the world. Implemented in M2."""
-    raise CrmError(f"{tool} runs only after human approval (execute path arrives in M2)")
+def execute_action(tool: str, args: dict[str, Any], message_id: int, lead_id: int | None = None,
+                   proposal_id: int | None = None, edits: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The only place where approved actions change the world.
+
+    Callers (app.proposals) check the hard rules (app.tools.policy) and the kill switch first.
+    `edits` come from the human approver only, never from a model. Swap point: a real backend
+    (Gmail send via n8n, HubSpot/Pipedrive) replaces the bodies below.
+    """
+    edits = edits or {}
+    lead = get_lead(lead_id) if lead_id else lead_for_message(message_id)
+    if not lead:
+        raise CrmError("no lead for this message")
+    if tool in ("send_email", "schedule_followup"):
+        return _execute_email(tool, args, lead, proposal_id, edits)
+    if tool == "create_deal":
+        company_id = lead["company_id"] or ((lead["match"] or {}).get("company_id")
+                                            if (lead["match"] or {}).get("decision") == "merge" else None)
+        if not company_id:
+            raise CrmError("the lead has no company")
+        title = edits.get("title", args.get("title")) or "Deal"
+        value = edits.get("value", args.get("value"))
+        currency = (edits.get("currency", args.get("currency")) or "EUR").upper()[:3]
+        with conn() as c:
+            row = c.execute(
+                """INSERT INTO deals (company_id, lead_id, title, stage, value, currency, owner_id)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                (company_id, lead["id"], title, args.get("stage") or "qualified", value, currency,
+                 lead["owner_id"])).fetchone()
+        return {"deal_id": row["id"], "company_id": company_id, "stage": args.get("stage") or "qualified"}
+    if tool == "update_deal_stage":
+        stage = args["stage"]
+        deal_id = int(args["deal_id"])
+        with conn() as c:
+            was = c.execute("SELECT stage FROM deals WHERE id = %s FOR UPDATE", (deal_id,)).fetchone()
+            if not was:
+                raise CrmError(f"deal {deal_id} not found")
+            c.execute("""UPDATE deals SET stage = %s, updated_at = now(),
+                             closed_at = CASE WHEN %s IN ('won','lost') THEN now() ELSE NULL END
+                         WHERE id = %s""", (stage, stage, deal_id))
+        return {"deal_id": deal_id, "from": was["stage"], "to": stage}
+    if tool == "merge_records":
+        company_id, contact_id = int(args["company_id"]), args.get("contact_id")
+        msg = get_message(message_id)
+        email = (reply_address(msg) or "").strip().lower()
+        created_contact = None
+        with conn() as c:
+            if not contact_id and email:
+                k = c.execute("SELECT id FROM contacts WHERE lower(email) = %s", (email,)).fetchone()
+                if k:
+                    contact_id = k["id"]
+                else:  # a colleague at a known company: add them as a contact of that company
+                    ex = lead["extracted"] or {}
+                    contact_id = created_contact = c.execute(
+                        """INSERT INTO contacts (company_id, name, email, role, source)
+                           VALUES (%s, %s, %s, %s, 'lead') RETURNING id""",
+                        (company_id, ex.get("name") or msg["from_name"] or email, email, ex.get("role"))).fetchone()["id"]
+            c.execute("UPDATE leads SET company_id = %s, contact_id = %s, updated_at = now() WHERE id = %s",
+                      (company_id, contact_id, lead["id"]))
+        return {"company_id": company_id, "contact_id": contact_id, "created_contact": created_contact}
+    raise CrmError(f"{tool} is not an executable action")
+
+
+def _execute_email(tool: str, args: dict[str, Any], lead: dict[str, Any], proposal_id: int | None,
+                   edits: dict[str, Any]) -> dict[str, Any]:
+    draft_id = int(args["draft_id"])
+    with conn() as c:
+        d = c.execute("SELECT * FROM activities WHERE id = %s AND lead_id = %s FOR UPDATE",
+                      (draft_id, lead["id"])).fetchone()
+        if not d:
+            raise CrmError(f"draft {draft_id} not found for this lead")
+        subject = edits.get("subject", d["subject"])
+        body = edits.get("body", d["body"])
+        if tool == "schedule_followup":
+            c.execute("""UPDATE activities SET status = 'scheduled', subject = %s, body = %s, proposal_id = %s
+                         WHERE id = %s""", (subject, body, proposal_id, draft_id))
+            return {"draft_id": draft_id, "touch_no": d["touch_no"], "status": "scheduled",
+                    "due": d["due_at"].date().isoformat()}
+        # send: the outbox row is the "sent" email (swap point: Gmail send via an n8n webhook)
+        c.execute("UPDATE activities SET status = 'sent', subject = %s, body = %s, proposal_id = %s, sent_at = now() "
+                  "WHERE id = %s", (subject, body, proposal_id, draft_id))
+        row = c.execute(
+            """INSERT INTO activities (lead_id, company_id, kind, touch_no, to_email, subject, body, status,
+                                       proposal_id, sent_at)
+               VALUES (%s, %s, 'email_sent', %s, %s, %s, %s, 'sent', %s, now()) RETURNING id""",
+            (lead["id"], lead["company_id"], d["touch_no"], d["to_email"], subject, body, proposal_id)).fetchone()
+    return {"email_id": row["id"], "draft_id": draft_id, "to": d["to_email"], "touch_no": d["touch_no"]}
 
 
 # --------------------------------------------------------------------------- run bookkeeping
@@ -391,6 +474,7 @@ def reset_message(message_id: int) -> None:
         c.execute("DELETE FROM runs WHERE message_id = %s", (message_id,))
         c.execute("DELETE FROM proposals WHERE message_id = %s", (message_id,))
         if lead:
+            c.execute("DELETE FROM deals WHERE lead_id = %s", (lead["id"],))   # deals this lead's proposals opened
             c.execute("DELETE FROM leads WHERE id = %s", (lead["id"],))
             if lead["contact_id"]:
                 c.execute("DELETE FROM contacts WHERE id = %s AND source = 'lead'", (lead["contact_id"],))

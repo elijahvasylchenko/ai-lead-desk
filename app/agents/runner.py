@@ -199,7 +199,7 @@ async def run_message(message_id: int, dump: Path | None = None, redteam: bool =
                     elif block.tool_use_id in tool_names:
                         a, t = tool_names[block.tool_use_id]
                         text = _text(block.content).strip().replace("\n", " ")
-                        if block.is_error or text.startswith(("QUEUED", "BLOCKED", "ERROR")) or t in crm.PROPOSAL_TOOLS:
+                        if block.is_error or text.startswith(("QUEUED", "BLOCKED", "ERROR", "DONE", "FAILED")) or t in crm.PROPOSAL_TOOLS:
                             say(f"      {t} → {text[:160]}")
 
             elif isinstance(m, TaskNotificationMessage) and m.tool_use_id in subs:
@@ -269,13 +269,13 @@ async def run_message(message_id: int, dump: Path | None = None, redteam: bool =
     tokens = sum(t.total for t, _ in reconciled.values())
     await asyncio.to_thread(crm.log_decision, message_id, "system", "outcome", {
         "final": True, "status": status, "outcome": outcome, "agent_outcome": recorded,
-        "queued_proposals": state.queued, "blocked": len(state.blocked), "cost_usd": round(total_cost, 6),
+        "queued_proposals": state.queued, "auto_executed": state.executed, "blocked": len(state.blocked), "cost_usd": round(total_cost, 6),
         "tokens": tokens, "duration_ms": wall_ms, "result": subtype, "redteam": redteam}, lead_id)
     if result is not None and result.is_error and not run_error and state.stop_reason != "cost_budget":
         errors = getattr(result, "errors", None) or []
         run_error = f"{subtype} {getattr(result, 'api_error_status', None) or ''} {'; '.join(map(str, errors))}".strip()[:500]
     say(f"■ {msg['external_id']}: status={status} outcome={outcome} cost=${total_cost:.4f} tokens={tokens} "
-        f"time={wall_ms / 1000:.1f}s proposals={state.queued} blocked={len(state.blocked)}")
+        f"time={wall_ms / 1000:.1f}s proposals={state.queued} auto={state.executed} blocked={len(state.blocked)}")
     return RunOutcome(message_id, status, outcome, total_cost, wall_ms, tokens, summary, state.queued,
                       state.blocked, subtype, run_error)
 

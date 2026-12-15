@@ -183,3 +183,12 @@ ALTER TABLE decisions DROP CONSTRAINT IF EXISTS decisions_kind_check;
 ALTER TABLE decisions ADD CONSTRAINT decisions_kind_check CHECK (kind IN (
     'route','parse','match','score','outcome','proposed','approval','blocked','injection_attempt','budget','limit',
     'kill_switch','error','tool_call','queued','requeued','superseded'));
+
+-- M2 migrations (idempotent) ------------------------------------------------
+-- 'executed': an action ran (auto rule or human approval). Approvals and rejections are 'approval'.
+ALTER TABLE decisions DROP CONSTRAINT IF EXISTS decisions_kind_check;
+ALTER TABLE decisions ADD CONSTRAINT decisions_kind_check CHECK (kind IN (
+    'route','parse','match','score','outcome','proposed','approval','blocked','injection_attempt','budget','limit',
+    'kill_switch','error','tool_call','queued','requeued','superseded','executed'));
+-- a draft is sent at most once (the outbox row points at its proposal)
+CREATE UNIQUE INDEX IF NOT EXISTS activities_one_send_per_touch ON activities (lead_id, touch_no) WHERE kind = 'email_sent';

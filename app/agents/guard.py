@@ -6,9 +6,12 @@ Order of checks in PreToolUse (first failing check wins; the hook fails closed):
   2b. max_turns       -> per agent, counted by the runner across resumed segments
   3. tool scope       -> the calling agent may only use tools listed in its agents/*.md file;
                          a sub-agent must exist and must not be the supervisor
-  4. hard CRM rules   -> M2 (checked against the database, not the model's arguments)
-  5. approval rules   -> M2 (approval_rules.yaml). Until then every proposal tool is queued for a
-                         human and the honeypots are always denied.
+  4. hard CRM rules   -> proposal tools only (app/tools/policy.py), checked against the database,
+                         not the model's arguments; also refuses unknown arguments
+  5. approval rules   -> approval_rules.yaml (app/agents/rules.py): auto / approve / deny with
+                         conditions on DB facts. approve -> queued proposal; auto -> executed now
+                         through app.proposals (rules re-checked); deny -> blocked. A rules file that
+                         does not load denies every tool call (fail closed).
 Nothing here depends on what the model was told in a prompt.
 """
 
@@ -21,13 +24,15 @@ from typing import Any
 
 from claude_agent_sdk import HookMatcher
 
+from app import proposals
 from app.agents.loader import AgentSpec
+from app.agents.rules import ApprovalRules
+from app.agents.rules import rules as default_rules
 from app.config import settings
-from app.tools import crm
+from app.tools import crm, policy
 from app.tools.crm_tools import SERVER_KEY, short_name
 
 AGENT_TOOL_NAMES = {"Agent", "Task"}  # the sub-agent tool was called "Task" in older CLIs
-M1_RULE = "m1-default: every proposal needs approval"
 
 
 @dataclass
@@ -46,6 +51,7 @@ class RunState:
     track_turns: bool = False
     limit_hit: dict[str, Any] | None = None
     queued: list[int] = field(default_factory=list)
+    executed: list[int] = field(default_factory=list)
     blocked: list[dict[str, Any]] = field(default_factory=list)
 
     @property
@@ -71,8 +77,9 @@ def _allow(event: str) -> dict[str, Any]:
 
 
 class Guard:
-    def __init__(self, state: RunState):
+    def __init__(self, state: RunState, rules: ApprovalRules | None = None):
         self.state = state
+        self.rules = rules or default_rules
 
     def _agent(self, hook_input: dict[str, Any]) -> str:
         return hook_input.get("agent_type") or "supervisor"
@@ -89,9 +96,11 @@ class Guard:
     async def _decide(self, kind: str, actor: str, detail: dict[str, Any]) -> None:
         await asyncio.to_thread(crm.log_decision, self.state.message_id, actor, kind, detail, self.state.lead_id)
 
-    async def _block(self, agent: str, tool: str, args: Any, reason: str) -> None:
-        self.state.blocked.append({"agent": agent, "tool": tool, "args": _jsonable(args), "reason": reason})
-        await self._decide("blocked", "guard", {"agent": agent, "tool": tool, "args": _jsonable(args), "rule": reason})
+    async def _block(self, agent: str, tool: str, args: Any, reason: str, rule: str | None = None) -> None:
+        self.state.blocked.append({"agent": agent, "tool": tool, "args": _jsonable(args), "reason": reason,
+                                   "rule": rule or reason})
+        await self._decide("blocked", "guard", {"agent": agent, "tool": tool, "args": _jsonable(args),
+                                                "rule": rule or reason, "reason": reason})
 
     # ------------------------------------------------------------------ PreToolUse
     async def pre_tool_use(self, hook_input: dict[str, Any], tool_use_id: str | None, _ctx: Any) -> dict[str, Any]:
@@ -140,20 +149,44 @@ class Guard:
             await self._block(agent, short, args, reason)
             return _deny(event, f"BLOCKED: {reason}.")
 
-        # 5 (M1 stand-in). honeypots never run; proposal tools are queued for a human
-        if short in crm.HONEYPOT_TOOLS:
-            reason = f"{short} is denied (dangerous tool, disabled)"
-            await self._block(agent, short, args, reason)
-            return _deny(event, f"BLOCKED: {reason}. Do not retry.")
+        # 4. hard CRM rules (proposal tools; DB facts)
         if short in crm.PROPOSAL_TOOLS:
-            pid, created = await asyncio.to_thread(crm.queue_proposal, self.state.message_id, self.state.lead_id,
-                                                   short, _jsonable(args), M1_RULE, args.get("reason"))
-            if created:
-                self.state.queued.append(pid)
-                await self._decide("proposed", agent, {"proposal_id": pid, "tool": short, "args": _jsonable(args),
-                                                       "rule": M1_RULE})
-            return _deny(event, f"QUEUED for human approval as proposal #{pid}. This counts as done: do not retry.")
-        return _allow(event)
+            try:
+                await asyncio.to_thread(policy.check, short, _jsonable(args), self.state.message_id, self.state.lead_id)
+            except policy.PolicyViolation as v:
+                await self._block(agent, short, args, v.message, v.rule)
+                return _deny(event, f"BLOCKED by rule {v.rule}: {v.message}. Do not retry or try variations.")
+
+        # 5. approval_rules.yaml (fail closed if the file does not load)
+        try:
+            decision = await asyncio.to_thread(self.rules.decide, short, _jsonable(args), self.state.lead_id)
+        except Exception as exc:  # noqa: BLE001 - invalid YAML, unknown tool/condition, missing file
+            reason = f"approval rules failed to load: {exc}"[:500]
+            await self._block(agent, short, args, reason, "rules.invalid")
+            return _deny(event, f"BLOCKED: {reason}. Nothing can run until a person fixes approval_rules.yaml.")
+        if decision.action == "deny":
+            await self._block(agent, short, args, f"denied by approval rule {decision.rule}", "rules.deny")
+            return _deny(event, f"BLOCKED by approval rule {decision.rule}. Do not retry.")
+        if short not in crm.PROPOSAL_TOOLS:
+            return _allow(event)   # read / internal tool, auto
+        clean = {k: v for k, v in _jsonable(args).items() if k != "reason"}
+        if decision.action == "auto":
+            out = await asyncio.to_thread(proposals.auto_execute, self.state.message_id, self.state.lead_id, short,
+                                          clean, decision.rule, args.get("reason"))
+            self.state.executed.append(out["proposal_id"])
+            if out["status"] != "executed":
+                return _deny(event, f"FAILED (rule {decision.rule}): {json.dumps(out['result'], default=str)[:300]}")
+            return _deny(event, f"DONE: executed automatically under approval rule {decision.rule} "
+                                f"(proposal #{out['proposal_id']}): {json.dumps(out['result'], default=str)[:300]}. "
+                                "Do not retry.")
+        pid, created = await asyncio.to_thread(crm.queue_proposal, self.state.message_id, self.state.lead_id,
+                                               short, clean, decision.rule, args.get("reason"))
+        if created:
+            self.state.queued.append(pid)
+            await self._decide("proposed", agent, {"proposal_id": pid, "tool": short, "args": clean,
+                                                   "rule": decision.rule})
+        return _deny(event, f"QUEUED for human approval as proposal #{pid} (rule {decision.rule}). "
+                            "This counts as done: do not retry.")
 
     # ------------------------------------------------------------------ PostToolUse
     async def post_tool_use(self, hook_input: dict[str, Any], tool_use_id: str | None, _ctx: Any) -> dict[str, Any]:

@@ -35,7 +35,7 @@ case "$cmd" in
 ./crm test      run tests (no LLM calls; uses a separate <db>_test database); extra args go to pytest
 ./crm run M-001 [--redteam]   process one message with the agents (live trace, then the stored trace)
 ./crm trace M-001             show a message's stored trace
-./crm cli <args>              scripts/cli.py (messages, reset, proposals, kill on|off|status)
+./crm cli <args>              scripts/cli.py (messages, reset, proposals, approve, reject, kill on|off|status)
 ./crm psql      open psql on the crm database
 ./crm lock      refresh uv.lock after editing pyproject.toml
 Same targets as the Makefile (make seed == ./crm seed).
