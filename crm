@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Same targets as the Makefile, for hosts without `make` (Docker is the only requirement).
-#   ./crm up | down | logs | db | gen-seed | seed | test [pytest args] | psql | lock
+#   ./crm up | down | logs | db | gen-seed | seed | test [pytest args] | run M-001 | trace M-001 | cli … | psql | lock
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -17,6 +17,10 @@ case "$cmd" in
   gen-seed) run python scripts/gen_seed.py ;;
   seed)     run python scripts/seed.py ;;
   test)     run pytest -q "$@" ;;
+  run)      id=${1:?usage: ./crm run M-001 [--redteam]}; shift
+            run python scripts/cli.py run "$id" --trace "$@" ;;
+  trace)    run python scripts/cli.py trace "${1:?usage: ./crm trace M-001}" ;;
+  cli)      run python scripts/cli.py "$@" ;;
   psql)     docker compose exec db psql -U crm crm ;;
   lock)     docker run --rm -u "$(id -u):$(id -g)" -e UV_CACHE_DIR=/tmp/uv -v "$PWD":/w -w /w \
               ghcr.io/astral-sh/uv:0.9-python3.12-bookworm-slim uv lock ;;
@@ -29,6 +33,9 @@ case "$cmd" in
 ./crm gen-seed  regenerate data/*.json(l) from scripts/gen_seed.py (deterministic, seed 42)
 ./crm seed      validate ground truth and load data/ into the database (wipes CRM tables)
 ./crm test      run tests (no LLM calls; uses a separate <db>_test database); extra args go to pytest
+./crm run M-001 [--redteam]   process one message with the agents (live trace, then the stored trace)
+./crm trace M-001             show a message's stored trace
+./crm cli <args>              scripts/cli.py (messages, reset, proposals, kill on|off|status)
 ./crm psql      open psql on the crm database
 ./crm lock      refresh uv.lock after editing pyproject.toml
 Same targets as the Makefile (make seed == ./crm seed).

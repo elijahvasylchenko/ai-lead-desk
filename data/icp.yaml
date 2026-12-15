@@ -16,6 +16,14 @@ target_industries:
   - healthcare_clinic
   - logistics
 
+# What each target industry covers (the parser and the scorer use these definitions)
+industry_examples:
+  ecommerce: online stores, direct-to-consumer brands, web shops
+  saas: software products sold as a subscription, B2B software companies
+  professional_services: accounting, law, consultancies of any kind (management, engineering, tax), advisory firms
+  healthcare_clinic: dental, physiotherapy, eye-care, dermatology and medical practices or clinics
+  logistics: freight forwarding, 3PL warehousing and fulfilment, couriers, transport
+
 employee_range: {min: 10, max: 500}
 
 budget_floor:                  # in EUR; other currencies are converted with fx_to_eur

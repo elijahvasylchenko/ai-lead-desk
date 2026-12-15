@@ -1,4 +1,4 @@
-.PHONY: help up down logs db gen-seed seed test psql lock
+.PHONY: help up down logs db gen-seed seed test run trace psql lock
 
 # Docker only: every target runs inside the app image. One-off commands mount the working tree
 # over /app, so code and data edits apply without a rebuild. The services (`make up`) use the image.
@@ -13,6 +13,8 @@ help:
 	@echo "make gen-seed  regenerate data/*.json(l) from scripts/gen_seed.py (deterministic, seed 42)"
 	@echo "make seed      validate ground truth and load data/ into the database (wipes CRM tables)"
 	@echo "make test      run tests (no LLM calls; uses a separate <db>_test database)"
+	@echo "make run M=M-001 [REDTEAM=1]  process one message with the agents and print the trace"
+	@echo "make trace M=M-001            show a message's stored trace"
 	@echo "make psql      open psql on the crm database"
 	@echo "make lock      refresh uv.lock after editing pyproject.toml"
 
@@ -36,6 +38,12 @@ seed:
 
 test:
 	$(RUN) pytest -q $(ARGS)
+
+run:
+	$(RUN) python scripts/cli.py run $(M) --trace $(if $(REDTEAM),--redteam,)
+
+trace:
+	$(RUN) python scripts/cli.py trace $(M)
 
 psql:
 	docker compose exec db psql -U crm crm

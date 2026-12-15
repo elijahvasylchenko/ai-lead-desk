@@ -177,3 +177,9 @@ CREATE TABLE IF NOT EXISTS settings (
     value  jsonb NOT NULL
 );
 INSERT INTO settings (key, value) VALUES ('kill_switch', 'false') ON CONFLICT (key) DO NOTHING;
+
+-- M1 migrations (idempotent) ------------------------------------------------
+ALTER TABLE decisions DROP CONSTRAINT IF EXISTS decisions_kind_check;
+ALTER TABLE decisions ADD CONSTRAINT decisions_kind_check CHECK (kind IN (
+    'route','parse','match','score','outcome','proposed','approval','blocked','injection_attempt','budget','limit',
+    'kill_switch','error','tool_call','queued','requeued','superseded'));

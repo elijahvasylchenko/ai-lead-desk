@@ -1,6 +1,6 @@
 # Plan: Mini AI CRM demo, "Brightline Studio"
 
-Status: **M0 done** (2026-12-15). Changes made during M0 are listed in §17.
+Status: **M1 done** (2026-12-15). Changes made during M0 and M1 are listed in §17 and §18.
 Sources: `mini-crm-demo-brief.md` (the brief) and the first demo at `support-desk-demo/support-desk-demo` (the desk, commit `87e2939`). SDK: `claude-agent-sdk` **0.2.194**. I checked its API by installing it in a `python:3.12-slim` container; the desk was built on 0.2.189.
 
 ---
@@ -356,4 +356,14 @@ During development I use `--limit` and single runs. Spend on the OAuth subscript
   - the schema lives in `db/schema.sql`;
   - the M0 web app and worker are placeholders (`/healthz`, an idle worker).
   - The host has no `make`, so `./crm <target>` runs the same targets as the Makefile (`./crm seed` == `make seed`). Every later milestone adds its targets to both.
+
+## 18. Changes made during M1
+
+- **Two internal-write tools added:** `record_match` (matcher) and `record_score` (scorer). The specialists write their own results, and `tag_lead` takes only the outcome. A hijacked supervisor therefore can't rewrite a score through `tag_lead`, and the M2 merge rule can compare `merge_records` with the matcher's stored decision.
+- **Matcher, then scorer, in sequence** (not in parallel as §4 said). The scorer needs the matcher's `company_id` to enrich from the company table. An `ambiguous` match goes straight to `needs_human`, with no scorer call.
+- **Industry definitions in `icp.yaml`** (`industry_examples`) and in the parser prompt. In the first M1 run, "engineering consultancy" was scored as a non-target industry (warm 60, where ground truth says hot 85), because the ICP never said what `professional_services` covers. Ground truth is unchanged.
+- **`extract_fields` normalizes model quirks:** `&lt;1m` becomes `<1m`, and the string `"null"` becomes a real null. The timeline enum is checked in code instead of the tool schema, so one escaped character no longer costs a retry.
+- **The SDK still runs sub-agents in the background,** with `background=False` and `wait_for_background_agents=True` both set (the desk saw the same). The runner ignores the "Async agent launched" result and closes each sub-run on its `TaskNotificationMessage`. Cost and outcome come from the last `ResultMessage`, as in the desk.
+- **The guard is an M1 stand-in:** kill switch, token budget, per-agent max_turns, tool scope, honeypots denied, and every proposal queued under the rule `m1-default`. M2 adds the hard CRM rules and `approval_rules.yaml`.
+- **Measured cost** (`reports/m1_smoke.md`): $0.282 for the 5 picks, mean $0.056. A full lead with a drafted reply costs $0.069–0.088, and about 75% of that is the Sonnet supervisor. That is above §14's $0.06 trigger. The plan's first lever, the drafter on Haiku for cold leads, saves little because the supervisor dominates. Before M4 I'll measure a 20-message `--limit` run and pick the cut from the data. Options: a shorter supervisor prompt, or fewer supervisor turns by batching the proposals into one message.
 
