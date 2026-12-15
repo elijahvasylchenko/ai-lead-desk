@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+reports/runs/
+support-desk-demo-prompt.md
+HANDOFF.md
+reports/acceptance/*.jsonl
+# first demo, kept here for reference only (has its own .git and .env)
+support-desk-demo/
+.claude/

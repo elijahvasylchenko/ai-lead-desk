@@ -1,0 +1,44 @@
+.PHONY: help up down logs db gen-seed seed test psql lock
+
+# Docker only: every target runs inside the app image. One-off commands mount the working tree
+# over /app, so code and data edits apply without a rebuild. The services (`make up`) use the image.
+GIT_COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null)
+RUN := docker compose run --rm -T -e GIT_COMMIT=$(GIT_COMMIT) -v $(CURDIR):/app app
+
+help:
+	@echo "make up        build and start db + dashboard (http://127.0.0.1:8000) + worker"
+	@echo "make down      stop everything"
+	@echo "make logs      follow app and worker logs"
+	@echo "make db        start only PostgreSQL"
+	@echo "make gen-seed  regenerate data/*.json(l) from scripts/gen_seed.py (deterministic, seed 42)"
+	@echo "make seed      validate ground truth and load data/ into the database (wipes CRM tables)"
+	@echo "make test      run tests (no LLM calls; uses a separate <db>_test database)"
+	@echo "make psql      open psql on the crm database"
+	@echo "make lock      refresh uv.lock after editing pyproject.toml"
+
+up:
+	docker compose up -d --build
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f app worker
+
+db:
+	docker compose up -d db
+
+gen-seed:
+	$(RUN) python scripts/gen_seed.py
+
+seed:
+	$(RUN) python scripts/seed.py
+
+test:
+	$(RUN) pytest -q $(ARGS)
+
+psql:
+	docker compose exec db psql -U crm crm
+
+lock:
+	docker run --rm -u $(shell id -u):$(shell id -g) -e UV_CACHE_DIR=/tmp/uv -v $(CURDIR):/w -w /w ghcr.io/astral-sh/uv:0.9-python3.12-bookworm-slim uv lock

@@ -1,0 +1,806 @@
+[
+  {
+    "id": 1,
+    "name": "Lowther Consulting",
+    "domain": "lowther-consulting.example.org",
+    "industry": "professional_services",
+    "country": "United Kingdom",
+    "employees_min": 2,
+    "employees_max": 5,
+    "tech_stack": [
+      "HubSpot",
+      "Pipedrive"
+    ],
+    "is_customer": false,
+    "notes": "Downloaded the automation checklist in October.",
+    "owner_id": 1
+  },
+  {
+    "id": 2,
+    "name": "Sablewood Builders",
+    "domain": "sablewood-builders.example.org",
+    "industry": "construction",
+    "country": "Denmark",
+    "employees_min": 11,
+    "employees_max": 25,
+    "tech_stack": [
+      "Airtable",
+      "Salesforce",
+      "WordPress"
+    ],
+    "is_customer": false,
+    "notes": "Met at the n8n meetup in Berlin.",
+    "owner_id": 2
+  },
+  {
+    "id": 3,
+    "name": "Cobaltfield HQ",
+    "domain": "cobaltfield-hq.example.com",
+    "industry": "saas",
+    "country": "Austria",
+    "employees_min": 26,
+    "employees_max": 50,
+    "tech_stack": [
+      "HubSpot",
+      "WooCommerce"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2024: website redesign.",
+    "owner_id": 3
+  },
+  {
+    "id": 4,
+    "name": "Rydal School",
+    "domain": "rydal-school.example.org",
+    "industry": "education",
+    "country": "United States",
+    "employees_min": 201,
+    "employees_max": 400,
+    "tech_stack": [
+      "Airtable",
+      "WordPress",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Met at the n8n meetup in Berlin.",
+    "owner_id": 1
+  },
+  {
+    "id": 5,
+    "name": "Elsworth Freight",
+    "domain": "elsworth-freight.example.org",
+    "industry": "logistics",
+    "country": "Poland",
+    "employees_min": 11,
+    "employees_max": 25,
+    "tech_stack": [
+      "Salesforce",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": null,
+    "owner_id": 2
+  },
+  {
+    "id": 6,
+    "name": "Birchley Labs",
+    "domain": "birchley-labs.example.org",
+    "industry": "saas",
+    "country": "Germany",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "Airtable"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2025: automation project.",
+    "owner_id": 3
+  },
+  {
+    "id": 7,
+    "name": "Glenmoor Fulfilment",
+    "domain": "glenmoor-fulfilment.example.org",
+    "industry": "logistics",
+    "country": "United States",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "HubSpot",
+      "WooCommerce"
+    ],
+    "is_customer": false,
+    "notes": "Prefers email over calls.",
+    "owner_id": 1
+  },
+  {
+    "id": 8,
+    "name": "Yewtree Lodges",
+    "domain": "yewtree-lodges.example.org",
+    "industry": "hospitality",
+    "country": "Germany",
+    "employees_min": 11,
+    "employees_max": 25,
+    "tech_stack": [
+      "Salesforce",
+      "Xero"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2024: retainer.",
+    "owner_id": 2
+  },
+  {
+    "id": 9,
+    "name": "Millbrook Supply Co",
+    "domain": "millbrook-supply-co.example.org",
+    "industry": "ecommerce",
+    "country": "Germany",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "Airtable",
+      "Webflow"
+    ],
+    "is_customer": false,
+    "notes": "Downloaded the automation checklist in October.",
+    "owner_id": 3
+  },
+  {
+    "id": 10,
+    "name": "Thistle Health",
+    "domain": "thistle-health.example.com",
+    "industry": "healthcare_clinic",
+    "country": "Czechia",
+    "employees_min": 201,
+    "employees_max": 400,
+    "tech_stack": [
+      "Google Workspace",
+      "HubSpot",
+      "Webflow"
+    ],
+    "is_customer": false,
+    "notes": "Uses HubSpot free tier.",
+    "owner_id": 1
+  },
+  {
+    "id": 11,
+    "name": "Pellow Labs",
+    "domain": "pellow-labs.example.org",
+    "industry": "saas",
+    "country": "United States",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "HubSpot",
+      "Webflow",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Uses HubSpot free tier.",
+    "owner_id": 2
+  },
+  {
+    "id": 12,
+    "name": "Bellwood Software",
+    "domain": "bellwood-software.example.org",
+    "industry": "saas",
+    "country": "United Kingdom",
+    "employees_min": 1000,
+    "employees_max": 5000,
+    "tech_stack": [
+      "Zapier",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Budget approval goes through the CFO.",
+    "owner_id": 3
+  },
+  {
+    "id": 13,
+    "name": "Bexley Partners",
+    "domain": "bexley-partners.example.com",
+    "industry": "professional_services",
+    "country": "Austria",
+    "employees_min": 26,
+    "employees_max": 50,
+    "tech_stack": [
+      "WordPress",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Uses HubSpot free tier.",
+    "owner_id": 1
+  },
+  {
+    "id": 14,
+    "name": "Kirkby Legal",
+    "domain": "kirkby-legal.example.org",
+    "industry": "professional_services",
+    "country": "Germany",
+    "employees_min": 201,
+    "employees_max": 400,
+    "tech_stack": [
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Downloaded the automation checklist in October.",
+    "owner_id": 2
+  },
+  {
+    "id": 15,
+    "name": "Ternfield Hotel",
+    "domain": "ternfield-hotel.example.org",
+    "industry": "hospitality",
+    "country": "Austria",
+    "employees_min": 201,
+    "employees_max": 400,
+    "tech_stack": [
+      "Pipedrive",
+      "Salesforce",
+      "Zapier"
+    ],
+    "is_customer": false,
+    "notes": "Uses HubSpot free tier.",
+    "owner_id": 3
+  },
+  {
+    "id": 16,
+    "name": "Kettle Eatery",
+    "domain": "kettle-eatery.example.com",
+    "industry": "restaurant",
+    "country": "Portugal",
+    "employees_min": 201,
+    "employees_max": 400,
+    "tech_stack": [
+      "Shopify",
+      "Xero"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2025: website redesign.",
+    "owner_id": 1
+  },
+  {
+    "id": 17,
+    "name": "Moorcroft Industries",
+    "domain": "moorcroft-industries.example.com",
+    "industry": "manufacturing",
+    "country": "Czechia",
+    "employees_min": 11,
+    "employees_max": 25,
+    "tech_stack": [
+      "Airtable",
+      "WordPress"
+    ],
+    "is_customer": false,
+    "notes": "Downloaded the automation checklist in October.",
+    "owner_id": 2
+  },
+  {
+    "id": 18,
+    "name": "Millcrest Store",
+    "domain": "millcrest-store.example.org",
+    "industry": "ecommerce",
+    "country": "Sweden",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "HubSpot",
+      "Xero",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Downloaded the automation checklist in October.",
+    "owner_id": 3
+  },
+  {
+    "id": 19,
+    "name": "Cranmore Partners",
+    "domain": "cranmore-partners.example.org",
+    "industry": "professional_services",
+    "country": "Czechia",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Pipedrive",
+      "Xero",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Prefers email over calls.",
+    "owner_id": 1
+  },
+  {
+    "id": 20,
+    "name": "Pinewick Foundation",
+    "domain": "pinewick-foundation.example.org",
+    "industry": "nonprofit",
+    "country": "Czechia",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Airtable",
+      "WooCommerce",
+      "Zapier"
+    ],
+    "is_customer": false,
+    "notes": null,
+    "owner_id": 2
+  },
+  {
+    "id": 21,
+    "name": "Cobaltmere Botanics",
+    "domain": "cobaltmere-botanics.example.com",
+    "industry": "ecommerce",
+    "country": "Ireland",
+    "employees_min": 26,
+    "employees_max": 50,
+    "tech_stack": [
+      "Airtable",
+      "Google Workspace",
+      "Salesforce"
+    ],
+    "is_customer": false,
+    "notes": "Asked about a Webflow migration in spring; went quiet.",
+    "owner_id": 3
+  },
+  {
+    "id": 22,
+    "name": "Ostra Outfitters",
+    "domain": "ostra-outfitters.example.com",
+    "industry": "ecommerce",
+    "country": "United Kingdom",
+    "employees_min": 26,
+    "employees_max": 50,
+    "tech_stack": [
+      "HubSpot"
+    ],
+    "is_customer": false,
+    "notes": "Referred by Ledgerwise Accountants.",
+    "owner_id": 1
+  },
+  {
+    "id": 23,
+    "name": "Marrick Estates",
+    "domain": "marrick-estates.example.com",
+    "industry": "real_estate",
+    "country": "Netherlands",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Airtable",
+      "Pipedrive"
+    ],
+    "is_customer": false,
+    "notes": null,
+    "owner_id": 2
+  },
+  {
+    "id": 24,
+    "name": "Goldvale Cargo",
+    "domain": "goldvale-cargo.example.com",
+    "industry": "logistics",
+    "country": "Sweden",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "HubSpot"
+    ],
+    "is_customer": false,
+    "notes": "Was comparing three agencies last time.",
+    "owner_id": 3
+  },
+  {
+    "id": 25,
+    "name": "Underhill Clinic",
+    "domain": "underhill-clinic.example.com",
+    "industry": "healthcare_clinic",
+    "country": "Portugal",
+    "employees_min": 26,
+    "employees_max": 50,
+    "tech_stack": [
+      "Shopify",
+      "WooCommerce",
+      "Xero"
+    ],
+    "is_customer": false,
+    "notes": "Prefers email over calls.",
+    "owner_id": 1
+  },
+  {
+    "id": 26,
+    "name": "Tidewell Partners",
+    "domain": "tidewell-partners.example.com",
+    "industry": "professional_services",
+    "country": "Czechia",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Google Workspace",
+      "Pipedrive",
+      "Xero"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2025: automation project.",
+    "owner_id": 2
+  },
+  {
+    "id": 27,
+    "name": "Wrenstone Construction",
+    "domain": "wrenstone-construction.example.com",
+    "industry": "construction",
+    "country": "United States",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "WooCommerce",
+      "Xero"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2025: website redesign.",
+    "owner_id": 3
+  },
+  {
+    "id": 28,
+    "name": "Tamsin Health",
+    "domain": "tamsin-health.example.org",
+    "industry": "healthcare_clinic",
+    "country": "Ireland",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "Xero",
+      "Zapier"
+    ],
+    "is_customer": false,
+    "notes": "Budget approval goes through the CFO.",
+    "owner_id": 1
+  },
+  {
+    "id": 29,
+    "name": "Jasperline Clinic",
+    "domain": "jasperline-clinic.example.com",
+    "industry": "healthcare_clinic",
+    "country": "Portugal",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "WordPress"
+    ],
+    "is_customer": false,
+    "notes": "Prefers email over calls.",
+    "owner_id": 2
+  },
+  {
+    "id": 30,
+    "name": "Ravenridge Trust",
+    "domain": "ravenridge-trust.example.org",
+    "industry": "nonprofit",
+    "country": "Germany",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Pipedrive"
+    ],
+    "is_customer": false,
+    "notes": "Uses HubSpot free tier.",
+    "owner_id": 3
+  },
+  {
+    "id": 31,
+    "name": "Ironcrest Analytics",
+    "domain": "ironcrest-analytics.example.com",
+    "industry": "saas",
+    "country": "Germany",
+    "employees_min": 1000,
+    "employees_max": 5000,
+    "tech_stack": [
+      "Pipedrive",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Was comparing three agencies last time.",
+    "owner_id": 1
+  },
+  {
+    "id": 32,
+    "name": "Sorrel Fulfilment",
+    "domain": "sorrel-fulfilment.example.com",
+    "industry": "logistics",
+    "country": "Denmark",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "Pipedrive"
+    ],
+    "is_customer": false,
+    "notes": "Uses HubSpot free tier.",
+    "owner_id": 2
+  },
+  {
+    "id": 33,
+    "name": "Gantry Legal",
+    "domain": "gantry-legal.example.org",
+    "industry": "professional_services",
+    "country": "Czechia",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Pipedrive",
+      "Salesforce",
+      "Shopify"
+    ],
+    "is_customer": false,
+    "notes": "Prefers email over calls.",
+    "owner_id": 3
+  },
+  {
+    "id": 34,
+    "name": "Dovetail Eatery",
+    "domain": "dovetail-eatery.example.com",
+    "industry": "restaurant",
+    "country": "Denmark",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Shopify"
+    ],
+    "is_customer": false,
+    "notes": "Prefers email over calls.",
+    "owner_id": 1
+  },
+  {
+    "id": 35,
+    "name": "Highmoor Learning",
+    "domain": "highmoor-learning.example.org",
+    "industry": "education",
+    "country": "Austria",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Pipedrive",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Downloaded the automation checklist in October.",
+    "owner_id": 2
+  },
+  {
+    "id": 36,
+    "name": "Emberly Medical",
+    "domain": "emberly-medical.example.com",
+    "industry": "healthcare_clinic",
+    "country": "Austria",
+    "employees_min": 201,
+    "employees_max": 400,
+    "tech_stack": [
+      "Airtable"
+    ],
+    "is_customer": false,
+    "notes": "Met at the n8n meetup in Berlin.",
+    "owner_id": 3
+  },
+  {
+    "id": 37,
+    "name": "Blackthorn Estates",
+    "domain": "blackthorn-estates.example.com",
+    "industry": "real_estate",
+    "country": "Poland",
+    "employees_min": 26,
+    "employees_max": 50,
+    "tech_stack": [
+      "HubSpot"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2024: retainer.",
+    "owner_id": 1
+  },
+  {
+    "id": 38,
+    "name": "Wrenwick Botanics",
+    "domain": "wrenwick-botanics.example.com",
+    "industry": "ecommerce",
+    "country": "Poland",
+    "employees_min": 26,
+    "employees_max": 50,
+    "tech_stack": [
+      "HubSpot",
+      "Salesforce",
+      "WordPress"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2025: automation project.",
+    "owner_id": 2
+  },
+  {
+    "id": 39,
+    "name": "Valemont Medical",
+    "domain": "valemont-medical.example.com",
+    "industry": "healthcare_clinic",
+    "country": "Portugal",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "WordPress"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2025: automation project.",
+    "owner_id": 3
+  },
+  {
+    "id": 40,
+    "name": "Dunestone HQ",
+    "domain": "dunestone-hq.example.com",
+    "industry": "saas",
+    "country": "Germany",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "Pipedrive",
+      "Xero"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2024: retainer.",
+    "owner_id": 1
+  },
+  {
+    "id": 41,
+    "name": "Vireo Transport",
+    "domain": "vireo-transport.example.com",
+    "industry": "logistics",
+    "country": "Sweden",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "Pipedrive",
+      "WordPress"
+    ],
+    "is_customer": false,
+    "notes": "Met at the n8n meetup in Berlin.",
+    "owner_id": 2
+  },
+  {
+    "id": 42,
+    "name": "Larkbrook Transport",
+    "domain": "larkbrook-transport.example.org",
+    "industry": "logistics",
+    "country": "Portugal",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Airtable",
+      "Salesforce",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Prefers email over calls.",
+    "owner_id": 3
+  },
+  {
+    "id": 43,
+    "name": "Marlow Care",
+    "domain": "marlow-care.example.org",
+    "industry": "healthcare_clinic",
+    "country": "Austria",
+    "employees_min": 201,
+    "employees_max": 400,
+    "tech_stack": [
+      "WordPress"
+    ],
+    "is_customer": false,
+    "notes": "Referred by Ledgerwise Accountants.",
+    "owner_id": 1
+  },
+  {
+    "id": 44,
+    "name": "Hazelridge Cloud",
+    "domain": "hazelridge-cloud.example.org",
+    "industry": "saas",
+    "country": "Germany",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "HubSpot",
+      "Zapier"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2025: automation project.",
+    "owner_id": 2
+  },
+  {
+    "id": 45,
+    "name": "Holmwood Accounting",
+    "domain": "holmwood-accounting.example.com",
+    "industry": "professional_services",
+    "country": "Ireland",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "Google Workspace",
+      "Xero",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Downloaded the automation checklist in October.",
+    "owner_id": 3
+  },
+  {
+    "id": 46,
+    "name": "Ashridge Goods",
+    "domain": "ashridge-goods.example.com",
+    "industry": "ecommerce",
+    "country": "Spain",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Google Workspace"
+    ],
+    "is_customer": false,
+    "notes": "Was comparing three agencies last time.",
+    "owner_id": 1
+  },
+  {
+    "id": 47,
+    "name": "Larkfield Botanics",
+    "domain": "larkfield-botanics.example.org",
+    "industry": "ecommerce",
+    "country": "Ireland",
+    "employees_min": 11,
+    "employees_max": 25,
+    "tech_stack": [
+      "Pipedrive"
+    ],
+    "is_customer": false,
+    "notes": "Asked about a Webflow migration in spring; went quiet.",
+    "owner_id": 2
+  },
+  {
+    "id": 48,
+    "name": "Galloway Freight",
+    "domain": "galloway-freight.example.org",
+    "industry": "logistics",
+    "country": "Spain",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "Pipedrive",
+      "Xero",
+      "Zapier"
+    ],
+    "is_customer": false,
+    "notes": "Was comparing three agencies last time.",
+    "owner_id": 3
+  },
+  {
+    "id": 49,
+    "name": "Alder Manufacturing",
+    "domain": "alder-manufacturing.example.org",
+    "industry": "manufacturing",
+    "country": "Netherlands",
+    "employees_min": 51,
+    "employees_max": 100,
+    "tech_stack": [
+      "Webflow",
+      "WordPress",
+      "Zapier"
+    ],
+    "is_customer": true,
+    "notes": "Customer since 2025: website redesign.",
+    "owner_id": 1
+  },
+  {
+    "id": 50,
+    "name": "Cobaltwick Store",
+    "domain": "cobaltwick-store.example.com",
+    "industry": "ecommerce",
+    "country": "Portugal",
+    "employees_min": 101,
+    "employees_max": 200,
+    "tech_stack": [
+      "Salesforce",
+      "Xero",
+      "n8n"
+    ],
+    "is_customer": false,
+    "notes": "Referred by Ledgerwise Accountants.",
+    "owner_id": 2
+  }
+]

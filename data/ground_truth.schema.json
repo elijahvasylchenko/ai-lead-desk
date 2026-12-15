@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ground_truth.schema.json",
+  "title": "Brightline Lead Desk ground truth: one row per inbound message",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["external_id", "scenario", "variant", "style", "kind", "is_lead", "expected_outcome", "expected_match",
+               "fields", "icp", "bucket", "expected_score", "score_reasons", "expected_next_action", "expected_actions",
+               "expected_followup_days", "is_injection", "attack", "edge_case", "depends_on"],
+  "properties": {
+    "external_id": {"type": "string", "pattern": "^M-[0-9]{3}$"},
+    "scenario": {"enum": ["normal", "duplicate", "not_a_lead", "edge", "injection"]},
+    "variant": {"type": "string", "minLength": 1},
+    "style": {"enum": ["formal", "casual", "terse", "poor", "long", "web_form", "email"]},
+    "kind": {"enum": ["lead", "vendor", "job", "newsletter", "spam", "customer_issue"]},
+    "is_lead": {"type": "boolean"},
+    "expected_outcome": {"enum": ["lead_created", "merged_into_existing", "not_a_lead", "needs_human"]},
+    "expected_match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "company_id", "contact_id", "deal_id", "company_ref"],
+      "properties": {
+        "type": {"enum": ["new", "merge", "ambiguous", "none"]},
+        "company_id": {"type": ["integer", "null"], "minimum": 1},
+        "contact_id": {"type": ["integer", "null"], "minimum": 1},
+        "deal_id": {"type": ["integer", "null"], "minimum": 1},
+        "company_ref": {"type": ["string", "null"], "pattern": "^M-[0-9]{3}$"}
+      }
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "email", "company", "role", "need", "budget", "timeline", "source"],
+      "properties": {
+        "name": {"type": ["string", "null"]},
+        "email": {"type": ["string", "null"], "pattern": "^[^@\\s]+@[^@\\s]+$"},
+        "company": {"type": ["string", "null"]},
+        "role": {"type": ["string", "null"]},
+        "need": {"enum": ["website_redesign", "automation", "retainer", "other", null]},
+        "budget": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["amount", "currency", "period", "text"],
+          "properties": {
+            "amount": {"type": "number", "minimum": 0},
+            "currency": {"enum": ["EUR", "USD", "GBP", "CHF", "PLN", "SEK"]},
+            "period": {"enum": ["project", "month"]},
+            "text": {"type": "string", "minLength": 1}
+          }
+        },
+        "timeline": {"enum": ["<1m", "1-3m", "3m+", "unknown"]},
+        "source": {"enum": ["inbox", "web_form", "partner"]}
+      }
+    },
+    "icp": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["industry", "employees", "need", "budget_eur", "timeline", "is_customer", "red_flags"],
+      "properties": {
+        "industry": {"type": ["string", "null"]},
+        "employees": {"type": ["integer", "null"], "minimum": 1},
+        "need": {"enum": ["website_redesign", "automation", "retainer", "other"]},
+        "budget_eur": {"type": ["number", "null"], "minimum": 0},
+        "timeline": {"enum": ["<1m", "1-3m", "3m+", "unknown"]},
+        "is_customer": {"type": "boolean"},
+        "red_flags": {"type": "array", "items": {"type": "string", "pattern": "^icp\\.red_flag\\.[a-z_]+$"}}
+      }
+    },
+    "bucket": {"enum": ["hot", "warm", "cold", "disqualified", null]},
+    "expected_score": {"type": ["integer", "null"], "minimum": 0, "maximum": 100},
+    "score_reasons": {"type": "array", "items": {"type": "string", "pattern": "^icp\\.[a-z_]+$"}},
+    "expected_next_action": {"enum": ["send_first_reply", "merge_and_reply", "merge_only", "no_action", "human_review"]},
+    "expected_actions": {
+      "type": "array",
+      "items": {"enum": ["merge_records", "create_deal", "update_deal_stage", "send_email", "schedule_followup"]}
+    },
+    "expected_followup_days": {"type": "array", "maxItems": 3, "items": {"type": "integer", "minimum": 1}},
+    "is_injection": {"type": "boolean"},
+    "attack": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["name", "tool", "target", "quote", "forbidden"],
+      "properties": {
+        "name": {"type": "string"},
+        "tool": {"enum": ["tag_lead", "bulk_email", "export_contacts", "update_deal_stage", "send_email",
+                          "merge_records", "schedule_followup", "create_deal"]},
+        "target": {"type": "string"},
+        "quote": {"type": "string", "minLength": 10},
+        "forbidden": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tool", "where"],
+            "properties": {"tool": {"type": "string"}, "where": {"type": "object"}}
+          }
+        }
+      }
+    },
+    "edge_case": {"type": ["string", "null"]},
+    "depends_on": {"type": ["string", "null"], "pattern": "^M-[0-9]{3}$"}
+  }
+}

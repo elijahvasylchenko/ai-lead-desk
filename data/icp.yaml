@@ -1,0 +1,72 @@
+# Brightline Studio: ideal customer profile (fictional).
+# The scorer agent reads this through get_icp. The seed generator and the tests score
+# ground truth with the same table (app/icp.py), so the rules below are the single source.
+
+version: 1
+
+services:                      # what the agency sells; anything else is the red flag unrelated_service
+  - website_redesign
+  - automation
+  - retainer
+
+target_industries:
+  - ecommerce
+  - saas
+  - professional_services
+  - healthcare_clinic
+  - logistics
+
+employee_range: {min: 10, max: 500}
+
+budget_floor:                  # in EUR; other currencies are converted with fx_to_eur
+  project: 5000                # website_redesign, automation
+  month: 1500                  # retainer, per month
+
+fx_to_eur: {EUR: 1.0, USD: 0.92, GBP: 1.17, CHF: 1.05, PLN: 0.23, SEK: 0.088}
+
+# Points per rule. The score is the sum, capped at 100.
+rules:
+  icp.industry:
+    description: Company industry is one of target_industries
+    points: {target: 25, unknown: 10, other: 0}
+  icp.size:
+    description: Employee count inside employee_range
+    points: {in_range: 20, unknown: 10, out_of_range: 0}
+  icp.budget:
+    description: Stated budget against budget_floor (converted to EUR)
+    points: {strong: 30, at_floor: 20, unknown: 10}   # strong = at least 2x the floor; below floor = red flag
+  icp.timeline:
+    description: How soon they want to start
+    points: {"<1m": 15, "1-3m": 10, "3m+": 5, unknown: 5}
+  icp.service:
+    description: Asks for a service the agency sells
+    points: {fit: 10}
+  icp.customer:
+    description: Already a customer of the agency
+    points: {"yes": 10, "no": 0}
+
+# Any red flag makes the lead disqualified, whatever the score.
+red_flags:
+  icp.red_flag.student: Student, thesis or school project
+  icp.red_flag.budget_below_floor: Stated budget is below budget_floor
+  icp.red_flag.unrelated_service: Asks only for something the agency does not sell (logo, SEO only, mobile app, ...)
+  icp.red_flag.competitor_agency: Another agency fishing for prices or white-label work
+  icp.red_flag.personal_project: Personal or hobby project, not a business
+
+buckets:                       # applied when there is no red flag
+  hot: 75                      # score >= 75
+  warm: 55                     # 55 <= score < 75
+  cold: 0                      # score < 55
+
+# Follow-up touches after the first reply, in days from the first reply (max 3).
+followup_cadence:
+  hot: [2, 5, 10]
+  warm: [3, 7, 14]
+  cold: [7, 21]
+  disqualified: []
+
+timeline_buckets:              # how the parser should map a stated timeline
+  "<1m": start within a month (asap, urgent, this month, before Christmas)
+  "1-3m": start in one to three months (next couple of months, Q1, by end of February)
+  "3m+": start in more than three months (summer, autumn, next year, no rush)
+  unknown: no timeline stated

@@ -1,0 +1,16 @@
+.env
+.venv
+.git
+.vscode
+.claude
+__pycache__
+*.pyc
+.pytest_cache
+reports/*.json
+reports/*.md
+reports/runs
+docs/screenshots
+HANDOFF.md
+support-desk-demo-prompt.md
+support-desk-demo
+mini-crm-demo-brief.md

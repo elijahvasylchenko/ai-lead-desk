@@ -1,0 +1,53 @@
+name: crm
+
+x-app: &app
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgresql://crm:crm@db:5432/crm
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: crm
+      POSTGRES_DB: crm
+    ports:
+      - "127.0.0.1:5434:5432"   # 5434 so the desk demo's 5433 stays free
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    <<: *app
+    ports:
+      - "127.0.0.1:${CRM_PORT:-8000}:8000"
+    volumes:
+      - ./reports:/app/reports   # eval reports land on the host
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    environment:
+      DATABASE_URL: postgresql://crm:crm@db:5432/crm
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+
+volumes:
+  pgdata:

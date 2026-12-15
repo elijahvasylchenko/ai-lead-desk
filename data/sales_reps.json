@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "name": "Daria Venn",
+    "email": "daria@brightline.example"
+  },
+  {
+    "id": 2,
+    "name": "Tomas Reyle",
+    "email": "tomas@brightline.example"
+  },
+  {
+    "id": 3,
+    "name": "Ines Calloway",
+    "email": "ines@brightline.example"
+  }
+]
