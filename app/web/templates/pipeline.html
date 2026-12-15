@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Pipeline{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Pipeline</h1>
+    <p class="muted">Deals by stage. Stages change only through proposals (agent proposes, a human approves) — no drag and drop. Follow-up dates are by the CRM clock <span class="clock">{{ crm_clock().strftime('%Y-%m-%d') }}</span>.</p>
+  </div>
+</div>
+<div class="kanban">
+  {% for s in stages %}
+  <section class="kcol {{ 'closed' if s in ('won', 'lost') }}">
+    <h2><span>{{ s }}</span><span class="muted">{{ cols[s] | length }}</span></h2>
+    {% for d in cols[s] %}
+    <div class="kcard">
+      <div class="co">{{ d.company }}{% if d.is_customer %} <span class="tag" title="existing customer">customer</span>{% endif %}</div>
+      <div class="small muted">{{ d.title }}</div>
+      <div class="row-s"><span class="mono">{{ d.value | amount(d.currency) }}</span>
+        <span>{% if d.bucket %}<span class="bk bk-{{ d.bucket }}">{{ d.bucket }}</span><span class="score">{{ d.score }}</span>{% else %}no score{% endif %}</span></div>
+      <div class="row-s"><span>{{ d.owner or 'no owner' }}</span>
+        <span>{% if d.next_due %}next touch {{ d.next_touch }}: <b class="{{ 'neg' if d.next_due.date() < crm_clock().date() }}">{{ d.next_due | rel_day }}</b>{% if d.next_status == 'draft' %} (draft){% endif %}{% else %}no follow-up{% endif %}</span></div>
+      {% if d.external_id %}<div class="row-s"><a class="mono" href="/leads/{{ d.external_id }}">{{ d.external_id }}</a><span class="mono">deal #{{ d.id }}</span></div>{% endif %}
+      {% if d.pending_stage %}<a class="pending-move" href="/approvals#approval-{{ d.pending_id }}">→ move to <b>{{ d.pending_stage }}</b> awaits approval (#{{ d.pending_id }})</a>{% endif %}
+    </div>
+    {% else %}<p class="muted small">No deals.</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

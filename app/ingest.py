@@ -1,6 +1,6 @@
 """The single entry point for inbound messages.
 
-Seed data, the `POST /api/inbound` webhook (the n8n swap point, M3) and the acceptance audit's
+Seed data, the `POST /api/inbound` webhook (the n8n swap point) and the acceptance audit's
 malformed-message test all call `ingest()`. It never rejects a message for bad content: whatever
 arrives gets a row, so the worker can give it an outcome (zero lost leads). Bad *source* values
 are a programming error and raise.

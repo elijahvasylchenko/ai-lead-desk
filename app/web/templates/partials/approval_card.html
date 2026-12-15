@@ -1,0 +1,69 @@
+{% set email = a.tool in ('send_email', 'schedule_followup') %}
+<div class="approval st-{{ a.status }}" id="approval-{{ a.id }}">
+  <div class="approval-head">
+    <span class="tool tool-{{ a.tool }}">{{ a.tool.replace('_', ' ') }}</span>
+    <span class="mono muted">#{{ a.id }}</span>
+    {% if a.external_id %}<a class="mono" href="/leads/{{ a.external_id }}">{{ a.external_id }}</a>{% endif %}
+    <span class="muted">{{ a.company or a.from_name or a.from_email or '' }}</span>
+    {% if a.bucket %}<span><span class="bk bk-{{ a.bucket }}">{{ a.bucket }}</span><span class="score">{{ a.score }}</span></span>{% endif %}
+    <span class="spacer"></span>
+    <span class="pill ap-{{ a.status }}">{{ a.status }}</span>
+  </div>
+
+  {% if error is defined and error %}<div class="error">{{ error }}</div>{% endif %}
+
+  <div class="why"><b>Why the agent proposes this:</b> {{ a.rationale or '(no reason given)' }}</div>
+  <div class="small muted" style="margin-bottom:8px">Rule matched: <span class="rule">{{ a.rule_matched or '–' }}</span></div>
+
+  {% if a.status == 'pending' %}
+  <form class="approval-form" hx-target="#approval-{{ a.id }}" hx-swap="outerHTML">
+    {% if email %}
+      <div class="small muted">
+        {{ 'Send now' if a.tool == 'send_email' else 'Schedule' }} touch {{ a.draft_touch }} to <b class="mono">{{ a.draft_to }}</b>
+        {% if a.tool == 'schedule_followup' %}· due {{ a.draft_due | day }} ({{ a.draft_due | rel_day }}){% endif %}
+        · draft #{{ a.args.draft_id }}. You can edit before approving.
+      </div>
+      <label class="small muted" for="subject-{{ a.id }}">Subject</label>
+      <input type="text" id="subject-{{ a.id }}" name="subject" value="{{ a.draft_subject or '' }}">
+      <label class="small muted" for="body-{{ a.id }}">Body</label>
+      <textarea id="body-{{ a.id }}" name="body" rows="9">{{ a.draft_body or '' }}</textarea>
+    {% elif a.tool == 'create_deal' %}
+      <div class="small muted">New deal for <b>{{ a.company or 'the lead\'s company' }}</b>, stage <b>{{ a.args.stage or 'qualified' }}</b>. You can edit title and value.</div>
+      <div class="fields-3">
+        <div><label class="small muted">Title</label><input type="text" name="title" value="{{ a.args.title or '' }}"></div>
+        <div><label class="small muted">Value</label><input type="text" name="value" value="{{ a.args.value if a.args.value is not none else '' }}"></div>
+        <div><label class="small muted">Currency</label><input type="text" name="currency" value="{{ a.args.currency or 'EUR' }}" maxlength="3"></div>
+      </div>
+    {% elif a.tool == 'update_deal_stage' %}
+      <dl class="args"><dt>deal</dt><dd>#{{ a.args.deal_id }} {{ a.deal_title or '' }} · {{ a.deal_company or '' }}</dd>
+        <dt>stage</dt><dd><span class="mono">{{ a.deal_stage or '?' }}</span> → <b class="mono">{{ a.args.stage }}</b></dd></dl>
+    {% elif a.tool == 'merge_records' %}
+      <dl class="args"><dt>merge into</dt><dd>company #{{ a.args.company_id }} <b>{{ a.merge_company or '' }}</b></dd>
+        <dt>contact</dt><dd class="mono">{{ a.args.contact_id or 'new contact at this company' }}</dd></dl>
+    {% else %}
+      <dl class="args">{% for k, v in a.args.items() %}<dt>{{ k.replace('_', ' ') }}</dt><dd class="mono">{{ v }}</dd>{% endfor %}</dl>
+    {% endif %}
+    <div class="actions">
+      <span class="spacer"></span>
+      <input name="reason" placeholder="Reason (optional, for reject)" class="note">
+      <button class="btn danger" hx-post="/approvals/{{ a.id }}/reject">Reject</button>
+      <button class="btn primary" hx-post="/approvals/{{ a.id }}/approve">{{ 'Approve & send' if a.tool == 'send_email' else 'Approve' }}</button>
+    </div>
+  </form>
+  {% else %}
+    {% set fa = a.final_args or a.args %}
+    {% if email %}
+      <div class="from">to {{ a.draft_to }} · touch {{ a.draft_touch }} · draft is now <b>{{ a.draft_status }}</b></div>
+      <div class="message reply small"><b>{{ a.draft_subject }}</b>
+
+{{ a.draft_body }}</div>
+    {% else %}
+      <dl class="args">{% for k, v in fa.items() %}<dt>{{ k.replace('_', ' ') }}</dt><dd class="mono">{{ v }}</dd>{% endfor %}</dl>
+    {% endif %}
+    <div class="muted small" style="margin-top:6px">
+      {{ a.status }} by {{ a.decided_by or '–' }} {{ a.decided_at | ago }}{% if a.edited %} · <b>edited by human</b>{% endif %}
+      {% if a.reject_reason %} · reason: {{ a.reject_reason }}{% endif %}
+      {% if a.result %} · {{ a.result | short(160) }}{% endif %}
+    </div>
+  {% endif %}
+</div>

@@ -1,0 +1,33 @@
+<details class="node" {{ 'open' if r.agent == 'supervisor' }}>
+  <summary>
+    <span class="agent-name a-{{ r.agent }}">{{ r.agent }}</span>
+    <span class="muted small">{{ r.model }}</span>
+    <span class="spacer"></span>
+    <span class="mono small">{{ r.cost_usd | money }}{% if r.cost_estimated %}<span class="est" title="per-agent split estimated from per-model totals"> est.</span>{% endif %}</span>
+    <span class="mono small muted">{{ (r.input_tokens + r.output_tokens + r.cache_read_tokens + r.cache_creation_tokens) | num }} tok</span>
+    <span class="mono small muted">{{ r.duration_ms | dur }}</span>
+    {% if r.result and r.result != 'success' %}<span class="dec dec-blocked">{{ r.result }}</span>{% endif %}
+  </summary>
+  {% if calls %}
+  <table class="table compact calls">
+    {% for c in calls %}
+    {% set blocked = c.kind == 'blocked' %}
+    <tr class="{{ 'blocked' if blocked }}">
+      <td class="mono">{{ c.detail.tool }}</td>
+      <td>{% if blocked %}<span class="dec dec-blocked">blocked</span>{% else %}{% set out = (c.detail.output | short(400)) %}
+        <span class="dec {{ 'dec-queued' if 'QUEUED' in out else 'dec-executed' if 'DONE' in out else 'dec-blocked' if ('BLOCKED' in out or 'ERROR' in out) else 'dec-allowed' }}">{{ 'queued' if 'QUEUED' in out else 'auto' if 'DONE' in out else 'refused' if ('BLOCKED' in out or 'ERROR' in out) else 'ok' }}</span>{% endif %}</td>
+      <td class="mono small">
+        <details><summary>{{ c.detail.args | short(100) }}</summary>
+          <pre>{{ c.detail.args | pretty }}</pre>
+          {% if c.detail.output %}<div class="muted small">result</div><pre>{{ c.detail.output | pretty }}</pre>{% endif %}
+        </details>
+        {% if blocked %}<div class="reason">rule <b>{{ c.detail.rule }}</b>: {{ c.detail.reason }}</div>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if r.output and r.agent != 'supervisor' %}
+  <details class="output"><summary class="muted small">agent answer</summary><pre class="wrap">{{ r.output }}</pre></details>
+  {% endif %}
+</details>

@@ -1,7 +1,7 @@
 """CRM data layer: messages, leads, companies, contacts, deals, drafts and proposals.
 
 Plain synchronous Python against PostgreSQL. The MCP tools, the guard, the runner, the CLI and
-(from M3) the dashboard all call into this module, so business rules live in one place.
+the dashboard all call into this module, so business rules live in one place.
 Tool-facing functions raise CrmError with a message that is safe to show to an agent.
 """
 
@@ -484,6 +484,89 @@ def reset_message(message_id: int) -> None:
                           (lead["company_id"], lead["company_id"]))
         c.execute("""UPDATE inbound_messages SET status = 'new', outcome = NULL, summary = NULL, error = NULL,
                          started_at = NULL, finished_at = NULL, queued_at = NULL WHERE id = %s""", (message_id,))
+
+
+# --------------------------------------------------------------------------- queue (worker, dashboard)
+
+def queue_messages(message_ids: list[int], actor: str = "human:admin") -> list[int]:
+    """Put messages on the worker's queue. Messages already queued or processing are left alone."""
+    if not message_ids:
+        return []
+    with conn() as c:
+        rows = c.execute("""UPDATE inbound_messages SET status = 'queued', queued_at = now(), error = NULL
+                            WHERE id = ANY(%s) AND status NOT IN ('queued', 'processing') RETURNING id""",
+                         (list(message_ids),)).fetchall()
+    for r in rows:
+        log_decision(r["id"], actor, "queued", {"by": actor})
+    return [r["id"] for r in rows]
+
+
+def claim_next_message() -> int | None:
+    """Take the oldest queued message (FOR UPDATE SKIP LOCKED, so parallel slots never share one)."""
+    with conn() as c:
+        row = c.execute("""UPDATE inbound_messages SET status = 'processing'
+                           WHERE id = (SELECT id FROM inbound_messages WHERE status = 'queued'
+                                       ORDER BY queued_at, received_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
+                           RETURNING id""").fetchone()
+    return row["id"] if row else None
+
+
+def unclaim(message_id: int) -> None:
+    """A claimed message that did not start (kill switch turned on in between) goes back to the queue."""
+    with conn() as c:
+        c.execute("UPDATE inbound_messages SET status = 'queued' WHERE id = %s AND status = 'processing'", (message_id,))
+
+
+def requeue_stale(minutes: int) -> list[int]:
+    with conn() as c:
+        rows = c.execute("""UPDATE inbound_messages SET status = 'queued', queued_at = now()
+                            WHERE status = 'processing'
+                              AND coalesce(started_at, queued_at) < now() - make_interval(mins => %s)
+                            RETURNING id""", (minutes,)).fetchall()
+    for r in rows:
+        log_decision(r["id"], "system", "requeued", {"reason": f"processing for more than {minutes} min"})
+    return [r["id"] for r in rows]
+
+
+DUE_FOLLOWUP_RULE = "worker: follow-up due (always needs approval, plan §9)"
+
+
+def propose_due_followups() -> list[int]:
+    """Turn scheduled follow-up touches that are due (by CRM_CLOCK) into pending send_email proposals.
+
+    No LLM: the text is the draft the drafter wrote and a human may have edited. A due touch is proposed
+    once; after a rejection it is not proposed again. Hard rules are checked first, and a touch that
+    fails them is logged as `blocked` instead of being proposed. Never auto-sent (§16 Q2).
+    """
+    from app.tools import policy   # policy imports this module
+
+    due = fetch_all(
+        """SELECT a.id, a.touch_no, a.due_at, l.id AS lead_id, l.message_id
+           FROM activities a JOIN leads l ON l.id = a.lead_id
+           JOIN inbound_messages m ON m.id = l.message_id
+           WHERE a.kind = 'draft_email' AND a.status = 'scheduled' AND a.touch_no > 0 AND a.due_at <= %s
+             AND m.status NOT IN ('queued', 'processing')
+             AND NOT EXISTS (SELECT 1 FROM proposals p WHERE p.tool = 'send_email' AND p.lead_id = l.id
+                             AND p.args->>'draft_id' = a.id::text AND p.status <> 'superseded')
+           ORDER BY a.due_at, a.id""", (settings.crm_clock,))
+    created = []
+    for d in due:
+        args = {"draft_id": d["id"]}
+        try:
+            policy.check("send_email", args, d["message_id"], d["lead_id"])
+        except policy.PolicyViolation as v:
+            log_decision(d["message_id"], "worker", "blocked",
+                         {"tool": "send_email", "args": args, "rule": v.rule, "reason": v.message,
+                          "at": "followup_due"}, d["lead_id"])
+            continue
+        pid, new = queue_proposal(d["message_id"], d["lead_id"], "send_email", args, DUE_FOLLOWUP_RULE,
+                                  f"Follow-up touch {d['touch_no']} was due {d['due_at'].date().isoformat()}.")
+        if new:
+            created.append(pid)
+            log_decision(d["message_id"], "worker", "proposed",
+                         {"tool": "send_email", "args": args, "proposal_id": pid, "rule": DUE_FOLLOWUP_RULE,
+                          "touch_no": d["touch_no"]}, d["lead_id"])
+    return created
 
 
 def emails_in(text: str) -> set[str]:

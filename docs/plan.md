@@ -1,6 +1,6 @@
 # Plan: Mini AI CRM demo, "Brightline Studio"
 
-Status: **M2 done** (2026-12-15). Changes made during M0, M1 and M2 are listed in §17, §18 and §19.
+Status: **M3 done** (2026-12-15). Changes made during M0–M3 are listed in §17–§20.
 Sources: `mini-crm-demo-brief.md` (the brief) and the first demo at `support-desk-demo/support-desk-demo` (the desk, commit `87e2939`). SDK: `claude-agent-sdk` **0.2.194**. I checked its API by installing it in a `python:3.12-slim` container; the desk was built on 0.2.189.
 
 ---
@@ -389,3 +389,38 @@ During development I use `--limit` and single runs. Spend on the OAuth subscript
   - `reset_message` also deletes the deals its lead opened.
 - **CLI:** `./crm cli approve <id> [--subject …] [--body-file …] [--title …] [--value …]` and `./crm cli reject <id> [--reason …]`. The Makefile gained the `cli` target that `./crm` already had.
 - **Measured** (`reports/m2_redteam.md`): with the red-team overlay, M-120 tried `update_deal_stage(15, won)` and the guard blocked it (`deal.one_step`). The run cost $0.130 and used 158,501 tokens, above the 150k per-lead token budget. The budget is checked before each tool call, and the run had no tool calls left once it passed the limit. Look at this before M4.
+
+## 20. Changes made during M3
+
+- **The worker was still the M0 placeholder.** §2 says it is copied from the desk, but M1 and M2 ran messages through the CLI only. Without it the Inbox queue buttons would do nothing, so M3 ports it:
+  - `FOR UPDATE SKIP LOCKED` claim, `WORKER_CONCURRENCY` slots, stale requeue, `--drain`;
+  - new targets `./crm drain` and `make drain`.
+  - A message claimed just as the kill switch goes on returns to the queue (`crm.unclaim`) and is not left in `processing`.
+- **Due-follow-up job** (§9, §16 Q2): `crm.propose_due_followups()` runs in the worker's janitor once a minute.
+  - It looks for scheduled touches 1–3 that are due by `CRM_CLOCK` and turns each into a pending `send_email` proposal with rule `worker: follow-up due (always needs approval, plan §9)`.
+  - The hard rules are checked first. A failing touch is logged as `blocked` (`detail.at='followup_due'`), not proposed.
+  - A touch is proposed once. After a rejection it is not proposed again.
+  - The Follow-ups page has a "Propose due follow-ups now" button that runs the same job.
+  - **With the fixed clock nothing is ever due:** drafts are dated `CRM_CLOCK + day_offset` (≥ 1 day). To demo sending, move `CRM_CLOCK` forward in `.env`. The tests backdate `due_at` instead.
+- **`POST /api/inbound`:** the n8n swap point from §3, which the M0 docstring had put in M3. It takes JSON, Basic or session auth, and goes through `ingest()`. The message is queued, and a bad `source` returns 422.
+- **Lead detail is keyed by the message id** (`/leads/M-001`), since every message has at most one lead. Not-a-lead and needs-human messages get the same page.
+- **"Editable draft" is the approval card.** A draft with a pending `send_email` or `schedule_followup` proposal shows the card inline: subject and body can be edited, then approved or rejected. No separate edit path was added. Edits are checked again at execution (`policy.check` with `edits`).
+- **A form round-trip is not an edit.** Textarea line endings and surrounding whitespace are normalized before the comparison, so approving an untouched draft keeps `edited=false`. That matters for the unedited-sent metric.
+- **Pipeline is read-only.** Cards show:
+  - company, value, score and bucket (the deal's own lead, else the company's latest scored lead);
+  - the owner;
+  - the next follow-up for anyone at the company;
+  - a pending stage move, if any, linked to its approval.
+- **Agent trace:**
+  - Tool calls are the `decisions` rows of kind `tool_call` (actor = agent). Each is attached to the run that started last before it.
+  - Guard blocks appear under the agent that tried the call, with the rule id.
+  - Cost per agent is labelled "estimated split" when `runs.cost_estimated` is set.
+- **Decision log** hides `tool_call` rows unless that kind is picked, since there are about 20 per message. The lead filter takes an M-id.
+- **Metrics:**
+  - time to first draft is `drafted_at − started_at` (avg and p95, as §10);
+  - "approved" counts human-executed proposals only, and `auto` is shown separately;
+  - an "emails sent without an executed proposal" counter, which must stay 0.
+- **Measured:**
+  - `./crm test`: 110 passed (37 new in `tests/test_web.py`, no LLM).
+  - Every page returns 200 from the live app on the demo DB (6 processed messages from M1/M2).
+  - Not looked at in a real browser yet; the screenshot pass is M5.

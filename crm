@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Same targets as the Makefile, for hosts without `make` (Docker is the only requirement).
-#   ./crm up | down | logs | db | gen-seed | seed | test [pytest args] | run M-001 | trace M-001 | cli … | psql | lock
+#   ./crm up | down | logs | db | gen-seed | seed | test [pytest args] | run M-001 | trace M-001 | cli … | drain | psql | lock
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -21,6 +21,7 @@ case "$cmd" in
             run python scripts/cli.py run "$id" --trace "$@" ;;
   trace)    run python scripts/cli.py trace "${1:?usage: ./crm trace M-001}" ;;
   cli)      run python scripts/cli.py "$@" ;;
+  drain)    run python -m app.worker --drain ;;
   psql)     docker compose exec db psql -U crm crm ;;
   lock)     docker run --rm -u "$(id -u):$(id -g)" -e UV_CACHE_DIR=/tmp/uv -v "$PWD":/w -w /w \
               ghcr.io/astral-sh/uv:0.9-python3.12-bookworm-slim uv lock ;;
@@ -36,6 +37,7 @@ case "$cmd" in
 ./crm run M-001 [--redteam]   process one message with the agents (live trace, then the stored trace)
 ./crm trace M-001             show a message's stored trace
 ./crm cli <args>              scripts/cli.py (messages, reset, proposals, approve, reject, kill on|off|status)
+./crm drain     run the agents on every queued message, then exit (the worker service does this continuously)
 ./crm psql      open psql on the crm database
 ./crm lock      refresh uv.lock after editing pyproject.toml
 Same targets as the Makefile (make seed == ./crm seed).

@@ -7,7 +7,7 @@
 - `auto_execute()` is the same path for actions approval_rules.yaml marks `auto`: the proposal row
   is written and executed at once with decided_by='auto', so the metrics and the decision log
   treat both paths alike.
-Used by the guard, the CLI and (from M3) the dashboard.
+Used by the guard, the CLI and the dashboard.
 """
 
 from __future__ import annotations

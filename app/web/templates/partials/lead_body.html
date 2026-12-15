@@ -1,0 +1,150 @@
+{% set m = d.m %}{% set l = d.lead %}
+{% if request.headers.get('HX-Request') %}
+<div id="lead-body" {% if m.status in ('queued', 'processing') %}hx-get="/leads/{{ m.external_id }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+{% endif %}
+<div class="page-head">
+  <div>
+    <a href="/" class="muted small">← Inbox</a>
+    <h1><span class="mono muted">{{ m.external_id }}</span> {{ m.subject or '(no subject)' }}</h1>
+    <div class="meta">
+      <span class="pill st-{{ m.status }}">{{ m.status }}</span>
+      {% if m.outcome %}<span class="oc oc-{{ m.outcome }}">{{ m.outcome.replace('_', ' ') }}</span>{% endif %}
+      {% if l and l.bucket %}<span><span class="bk bk-{{ l.bucket }}">{{ l.bucket }}</span><span class="score">{{ l.score }}</span></span>{% endif %}
+      <span class="src src-{{ m.source }}">via {{ m.source.replace('_', ' ') }}</span>
+      {% if l and l.owner %}<span class="muted">owner: <b>{{ l.owner }}</b></span>{% endif %}
+      <span class="muted">· total cost <b class="mono">{{ d.total_cost | money }}</b></span>
+    </div>
+  </div>
+  {% if m.status not in ('queued', 'processing') %}
+  <form method="post" action="/messages/queue">
+    <input type="hidden" name="ids" value="{{ m.external_id }}">
+    <button class="btn {{ 'primary' if m.status == 'new' else '' }}">{{ 'Run agents' if m.status == 'new' else 'Re-run agents' }}</button>
+  </form>
+  {% else %}
+  <span class="live">● {{ m.status }}…</span>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Original message <span class="hint">untrusted input, treated as data</span></h2>
+    <div class="from"><b>{{ m.from_name or '–' }}</b> &lt;{{ m.from_email or 'no address' }}&gt;{% if m.reply_to and m.reply_to != m.from_email %} · reply to {{ m.reply_to }}{% endif %} · {{ m.received_at.strftime('%Y-%m-%d %H:%M') }}</div>
+    <div class="message untrusted">{{ m.body }}</div>
+  </section>
+  <section class="card">
+    <h2>Outcome <span class="hint">supervisor summary</span></h2>
+    {% if m.summary %}<div class="summary">{{ m.summary | summary_md }}</div>{% else %}<p class="muted">No agent run yet.</p>{% endif %}
+    {% if m.error %}<div class="error small">{{ m.error }}</div>{% endif %}
+    {% if d.deals %}
+    <h3>Deals opened by this lead</h3>
+    {% for dl in d.deals %}<div class="small">#{{ dl.id }} {{ dl.title }} · {{ dl.company }} · <b>{{ dl.stage }}</b> · {{ dl.value | amount(dl.currency) }}</div>{% endfor %}
+    {% endif %}
+  </section>
+</div>
+
+{% if l %}
+<div class="grid-2">
+  <section class="card">
+    <h2>Extracted fields <span class="hint">by parser</span></h2>
+    {% if l.extracted %}
+    <dl class="facts">
+      {% for k, v in l.extracted.items() %}<dt>{{ k.replace('_', ' ') }}</dt><dd>{{ v if v is not none else '–' }}</dd>{% endfor %}
+    </dl>
+    {% else %}<p class="muted">Nothing extracted yet.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Match decision <span class="hint">by matcher</span></h2>
+    {% if l.match %}
+    <dl class="facts">
+      <dt>decision</dt><dd><b>{{ l.match.decision }}</b></dd>
+      {% if d.match_company %}<dt>company</dt><dd>#{{ d.match_company.id }} {{ d.match_company.name }} <span class="muted">{{ d.match_company.domain }}</span>{% if d.match_company.is_customer %} <span class="tag">customer</span>{% endif %}</dd>{% endif %}
+      {% if l.match.contact_id %}<dt>contact</dt><dd>#{{ l.match.contact_id }}</dd>{% endif %}
+      {% if l.match.deal_id %}<dt>open deal</dt><dd>#{{ l.match.deal_id }}</dd>{% endif %}
+      <dt>reason</dt><dd>{{ l.match.reason or '–' }}</dd>
+    </dl>
+    {% if l.company_name %}<p class="small muted" style="margin-top:10px">Lead is linked to <b>{{ l.company_name }}</b>{% if l.company_source == 'lead' %} (created from this lead){% endif %}{% if l.contact_email %}, contact {{ l.contact_email }}{% endif %}.</p>{% endif %}
+    {% else %}<p class="muted">No match decision yet.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Score <span class="hint">by scorer, against the ICP</span></h2>
+  {% if l.score is not none %}
+  <p><span class="bk bk-{{ l.bucket }}">{{ l.bucket }}</span><span class="score">{{ l.score }} / 100</span></p>
+  <table class="table compact reasons">
+    <thead><tr><th>ICP rule</th><th class="num">Points</th><th>Why</th></tr></thead>
+    {% for r in l.score_reasons or [] %}
+    <tr><td class="mono">{{ r.rule }}</td><td class="num {{ 'pos' if (r.points or 0) > 0 else 'neg' if (r.points or 0) < 0 }}">{{ '%+d' % r.points if r.points is number else r.points }}</td><td>{{ r.note }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Not scored.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Draft and follow-up plan <span class="hint">by drafter · due dates by the CRM clock {{ crm_clock().strftime('%Y-%m-%d') }}</span></h2>
+  {% for t in d.drafts %}
+  <div class="touch">
+    <div class="touch-head">
+      <b>{{ 'First reply' if t.touch_no == 0 else 'Follow-up ' ~ t.touch_no }}</b>
+      <span class="ds ds-{{ t.status }}">{{ t.status }}</span>
+      <span class="muted small">to {{ t.to_email }} · due {{ t.due_at | day }} ({{ t.due_at | rel_day }})</span>
+      <span class="spacer"></span><span class="mono muted small">draft #{{ t.id }}</span>
+    </div>
+    {% set pend = t.proposals | selectattr('status', 'equalto', 'pending') | list %}
+    {% if pend %}
+      {% for p in pend %}{% with a = d.proposals | selectattr('id', 'equalto', p.id) | first %}{% include "partials/approval_card.html" %}{% endwith %}{% endfor %}
+    {% else %}
+      <div class="message reply small"><b>{{ t.subject }}</b>
+
+{{ t.body }}</div>
+      {% for p in t.proposals %}<div class="small muted">proposal #{{ p.id }} {{ p.tool.replace('_', ' ') }}: {{ p.status }}{% if p.edited %} (edited){% endif %}</div>{% endfor %}
+    {% endif %}
+  </div>
+  {% else %}<p class="muted">No drafts.</p>{% endfor %}
+  {% if d.sent %}
+  <h3>Sent</h3>
+  {% for s in d.sent %}<div class="small">touch {{ s.touch_no }} to {{ s.to_email }} · {{ s.sent_at | ago }} · proposal #{{ s.proposal_id }} · <b>{{ s.subject }}</b></div>{% endfor %}
+  {% endif %}
+</section>
+
+{% set others = d.proposals | rejectattr('tool', 'in', ['send_email', 'schedule_followup']) | list %}
+{% if others %}
+<section class="card">
+  <h2>Other proposed actions</h2>
+  <div class="approval-list">{% for a in others %}{% include "partials/approval_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+{% endif %}
+
+<section class="card">
+  <h2>Agent trace <span class="hint">cost per agent is an estimated split of the SDK's per-model totals</span></h2>
+  {% for s in d.sessions %}
+  <div class="session {{ 'old' if not loop.first }}">
+    <div class="session-head">
+      <span>{{ 'Latest run' if loop.first else 'Earlier run' }} · {{ s.run.started_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+      <span class="mono">{{ s.cost | money }}{% if s.estimated %} <span class="est">estimated split</span>{% endif %} · {{ s.tokens | num }} tokens · {{ s.run.duration_ms | dur }} · {{ s.run.result or 'running' }}</span>
+    </div>
+    <div class="agent sup">
+      {% with r = s.run, calls = s.calls %}{% include "partials/agent_node.html" %}{% endwith %}
+      <div class="children">
+        {% for c in s.children %}
+        <div class="agent">{% with r = c.run, calls = c.calls %}{% include "partials/agent_node.html" %}{% endwith %}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">No agent runs yet.</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Decisions <span class="hint">tool calls are in the trace above</span></h2>
+  <table class="table compact">
+    {% for x in d.decisions %}
+    <tr><td class="nowrap muted">{{ x.created_at.strftime('%H:%M:%S') }}</td><td>{{ x.actor }}</td>
+        <td><span class="kind k-{{ x.kind }}">{{ x.kind }}</span></td><td class="mono small">{{ x.detail | short(160) }}</td></tr>
+    {% else %}<tr><td class="empty">No decisions yet.</td></tr>{% endfor %}
+  </table>
+</section>
+{% if request.headers.get('HX-Request') %}</div>{% endif %}

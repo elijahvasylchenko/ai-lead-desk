@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Follow-ups{% endblock %}
+{% block content %}
+{% set g = f.groups %}
+<div class="page-head">
+  <div>
+    <h1>Follow-ups</h1>
+    <p class="muted">Follow-up touches not yet sent, by the CRM clock <span class="clock">{{ f.clock.strftime('%Y-%m-%d %H:%M') }}</span>.
+      A scheduled touch that falls due becomes a <code>send_email</code> proposal (the worker checks every minute). A human approves every send.</p>
+  </div>
+  <form method="post" action="/followups/propose"><button class="btn">Propose due follow-ups now</button></form>
+</div>
+
+{% for key, label in [('overdue', 'Overdue'), ('today', 'Due today'), ('week', 'This week'), ('later', 'Later')] %}
+{% if key != 'later' or g[key] %}
+<section class="card fu-group">
+  <h2>{{ label }} <span class="n">{{ g[key] | length }}</span></h2>
+  <table class="table compact">
+    <thead><tr><th>Due</th><th>Lead</th><th>Company</th><th>Bucket</th><th>Touch</th><th>Status</th><th>Subject</th><th>Owner</th><th>Proposal</th></tr></thead>
+    {% for a in g[key] %}
+    <tr class="{{ 'overdue' if key == 'overdue' }}">
+      <td class="nowrap due">{{ a.due_at | day }} <span class="small">({{ a.due_at | rel_day }})</span></td>
+      <td class="mono"><a href="/leads/{{ a.external_id }}">{{ a.external_id }}</a></td>
+      <td>{{ a.company or '–' }}</td>
+      <td class="nowrap">{% if a.bucket %}<span class="bk bk-{{ a.bucket }}">{{ a.bucket }}</span><span class="score">{{ a.score }}</span>{% endif %}</td>
+      <td>{{ a.touch_no }}</td>
+      <td><span class="ds ds-{{ a.status }}">{{ a.status }}</span></td>
+      <td>{{ a.subject | short(60) }}</td>
+      <td class="muted">{{ a.owner or '–' }}</td>
+      <td>{% if a.proposal_id %}<a href="/approvals{{ '' if a.proposal_status == 'pending' else '?show=decided' }}#approval-{{ a.proposal_id }}">#{{ a.proposal_id }} {{ a.proposal_status }}</a>{% else %}<span class="muted">–</span>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="9" class="empty">Nothing {{ label | lower }}.</td></tr>{% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endfor %}
+{% endblock %}

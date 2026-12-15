@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ d.m.external_id }}{% endblock %}
+{% block content %}
+<div id="lead-body" {% if d.m.status in ('queued', 'processing') %}hx-get="/leads/{{ d.m.external_id }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  {% include "partials/lead_body.html" %}
+</div>
+{% endblock %}

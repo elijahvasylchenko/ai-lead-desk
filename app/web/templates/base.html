@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lead Desk{% endblock %} · Brightline Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body class="{% if kill_on %}killed{% endif %}">
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="logo" aria-hidden="true">◐</span>
+      <span>Brightline Studio · <b>Lead Desk</b></span>
+    </a>
+    <nav>
+      <a href="/" class="{{ 'active' if nav == 'inbox' }}">Inbox</a>
+      <a href="/pipeline" class="{{ 'active' if nav == 'pipeline' }}">Pipeline</a>
+      <a href="/approvals" class="{{ 'active' if nav == 'approvals' }}">Approvals
+        {% if pending_total %}<span class="badge">{{ pending_total }}</span>{% endif %}</a>
+      <a href="/followups" class="{{ 'active' if nav == 'followups' }}">Follow-ups</a>
+      <a href="/decisions" class="{{ 'active' if nav == 'decisions' }}">Decision log</a>
+      <a href="/metrics" class="{{ 'active' if nav == 'metrics' }}">Metrics</a>
+    </nav>
+    <span id="running" hx-get="/partials/running" hx-trigger="every 4s" hx-swap="innerHTML">{% include "partials/running.html" %}</span>
+    <div id="kill-switch">{% include "partials/kill_switch.html" %}</div>
+    <form method="post" action="/logout" class="logout"><button class="btn ghost" type="submit">Log out</button></form>
+  </header>
+  {% if kill_on %}
+  <div class="kill-banner">Kill switch is ON. Every agent tool call is denied, no new runs start, and approved actions do not execute.</div>
+  {% endif %}
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
