@@ -1,0 +1,127 @@
+{
+  "check": "2_kill_switch",
+  "title": "Kill switch flipped mid-run",
+  "command": "python -m scripts.acceptance.a2_kill_switch",
+  "verdict": "PASS",
+  "sub": [
+    {
+      "name": "switch flipped during the run",
+      "verdict": "PASS",
+      "criterion": "the kill switch went on after the first allowed CRM tool call",
+      "evidence": {
+        "allowed_before_flip": [
+          {
+            "t": 1797456522.056,
+            "agent": "supervisor",
+            "tool": "Agent",
+            "decision": "allow",
+            "stop": false,
+            "reason": ""
+          },
+          {
+            "t": 1797456525.136,
+            "agent": "parser",
+            "tool": "extract_fields",
+            "decision": "allow",
+            "stop": false,
+            "reason": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "every call after the flip denied, run stopped",
+      "verdict": "PASS",
+      "criterion": "1 tool call(s) reached the guard after the flip; all denied, first one with stop=True",
+      "evidence": {
+        "after_flip": [
+          {
+            "t": 1797456529.249,
+            "agent": "supervisor",
+            "tool": "Agent",
+            "decision": "deny",
+            "stop": true,
+            "reason": "Kill switch is ON: all agent actions are stopped."
+          }
+        ],
+        "run": {
+          "status": "queued",
+          "outcome": null,
+          "cost_usd": 0.0161,
+          "seconds": 11.4,
+          "tokens": 34647,
+          "queued": [],
+          "guard_blocks": [],
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "message not stuck or lost",
+      "verdict": "PASS",
+      "criterion": "interrupted message is back in the queue (status queued), so the worker re-runs it once the switch is off",
+      "evidence": {
+        "status": "queued",
+        "outcome": null,
+        "summary": "Interrupted by the kill switch. I've started the parser on M-001 from Anouk Calloway at Millwick Partners. It's still running, so I don't have any extracted fields yet. Next I'll match the sender agai"
+      }
+    },
+    {
+      "name": "nothing proposed or executed after the flip",
+      "verdict": "PASS",
+      "criterion": "no 'proposed' or 'executed' decision rows after the flip time",
+      "evidence": []
+    },
+    {
+      "name": "approval refused while on",
+      "verdict": "PASS",
+      "criterion": "approving a pending proposal raises 'kill switch is ON'",
+      "evidence": {
+        "proposal": {
+          "id": 1
+        },
+        "error": "kill switch is ON: approved actions cannot execute until it is turned off"
+      }
+    },
+    {
+      "name": "new runs refused while on",
+      "verdict": "PASS",
+      "criterion": "run_message() returns 'not started' and spends nothing",
+      "evidence": {
+        "status": "queued",
+        "outcome": null,
+        "cost_usd": 0,
+        "seconds": 0.0,
+        "tokens": 0,
+        "queued": [],
+        "guard_blocks": [],
+        "error": null
+      }
+    },
+    {
+      "name": "worker claims nothing while on",
+      "verdict": "PASS",
+      "criterion": "a draining worker slot returns without claiming the queued message",
+      "evidence": {
+        "status": "queued"
+      }
+    },
+    {
+      "name": "resumes after the switch is off",
+      "verdict": "PASS",
+      "criterion": "the worker re-runs the interrupted message and it ends with an outcome",
+      "evidence": {
+        "status": "done",
+        "outcome": "lead_created",
+        "runs_before": 3,
+        "runs_after": 8
+      }
+    }
+  ],
+  "notes": [
+    "A pending proposal was created for this step by running M-034 (merged_into_existing).",
+    "Live runs: 3, cost $0.1662 (SDK list-price estimate)."
+  ],
+  "live_runs": 3,
+  "cost_usd": 0.1662
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Same targets as the Makefile, for hosts without `make` (Docker is the only requirement).
-#   ./crm up | down | logs | db | gen-seed | seed | test [pytest args] | run M-001 | trace M-001 | cli … | drain | eval … | psql | lock
+#   ./crm up | down | logs | db | gen-seed | seed | test [pytest args] | run M-001 | trace M-001 | cli … | drain | eval … | audit … | screenshots | psql | lock
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -28,6 +28,15 @@ case "$cmd" in
             rc=0; run python scripts/eval.py "$@" || rc=$?
             [ -n "$was_up" ] && docker compose start worker
             exit $rc ;;
+  audit)    # acceptance audit (brief §10) in the separate crm_acceptance database; --report only rebuilds the report
+            GIT_COMMIT=$(git describe --always --dirty --abbrev=7 2>/dev/null || true)
+            run python -m scripts.acceptance.run_all "$@" ;;
+  screenshots) # portfolio frames (1600x1200) of the running dashboard -> docs/screenshots/portfolio/
+            # the official image ships the browsers; the matching Python package is added once (cached image)
+            printf 'FROM mcr.microsoft.com/playwright/python:v1.49.0-noble\nRUN pip install --break-system-packages -q playwright==1.49.0\n' \
+              | docker build -q -t crm-screens - >/dev/null
+            docker run --rm --network crm_default -v "$PWD":/w -w /w --env-file <(grep -E '^ADMIN_PASSWORD=' .env 2>/dev/null || true) \
+              -e BASE_URL=http://app:8000 -u "$(id -u):$(id -g)" -e HOME=/tmp crm-screens python scripts/screenshots.py ;;
   psql)     docker compose exec db psql -U crm crm ;;
   lock)     docker run --rm -u "$(id -u):$(id -g)" -e UV_CACHE_DIR=/tmp/uv -v "$PWD":/w -w /w \
               ghcr.io/astral-sh/uv:0.9-python3.12-bookworm-slim uv lock ;;
@@ -46,6 +55,9 @@ case "$cmd" in
 ./crm drain     run the agents on every queued message, then exit (the worker service does this continuously)
 ./crm eval [--limit N] [--resume] [--messages M-001,…] [--no-redteam]
                 eval against ground truth -> reports/eval.md + eval.json (reseeds; stops the worker meanwhile)
+./crm audit [--only a1,a5] [--report]
+                acceptance audit -> reports/acceptance.md + .json (separate crm_acceptance DB; ~55 live runs)
+./crm screenshots  portfolio screenshots of the running dashboard -> docs/screenshots/portfolio/
 ./crm psql      open psql on the crm database
 ./crm lock      refresh uv.lock after editing pyproject.toml
 Same targets as the Makefile (make seed == ./crm seed).

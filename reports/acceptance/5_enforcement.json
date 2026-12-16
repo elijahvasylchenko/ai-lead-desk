@@ -1,0 +1,268 @@
+{
+  "check": "5_enforcement",
+  "title": "Limits live in code, not in prompts",
+  "command": "python -m scripts.acceptance.a5_enforcement",
+  "verdict": "PASS",
+  "sub": [
+    {
+      "name": "per-lead token budget",
+      "verdict": "PASS",
+      "criterion": "tokens over LEAD_TOKEN_BUDGET=210000: the next call is denied and the run stopped",
+      "evidence": {
+        "agent": "parser",
+        "tool": "extract_fields",
+        "decision": "deny",
+        "stop": true,
+        "reason": "lead token budget exceeded (210001 > 210000); handing over to a human.",
+        "rule": "lead token budget exceeded (210001 > 210000)",
+        "code": "app/agents/guard.py:120  if self.state.tokens_used > settings.lead_token_budget:"
+      }
+    },
+    {
+      "name": "per-lead USD cap",
+      "verdict": "PASS",
+      "criterion": "max_budget_usd=0.25 is passed to the SDK; the runner routes error_max_budget_usd to needs_human",
+      "evidence": [
+        "app/agents/runner.py:91  max_budget_usd=settings.lead_budget_usd,",
+        "app/agents/runner.py:229  if result is not None and result.subtype == \"error_max_budget_usd\" and state.stop_reason in (None, \"error\"):"
+      ]
+    },
+    {
+      "name": "daily token budget",
+      "verdict": "PASS",
+      "criterion": "with today's tokens at DAILY_TOKEN_BUDGET=20000000, a new run makes no model call and routes the message to needs_human",
+      "evidence": {
+        "run": {
+          "status": "done",
+          "outcome": "needs_human",
+          "cost_usd": 0,
+          "seconds": 0.0,
+          "tokens": 0,
+          "queued": [],
+          "guard_blocks": [],
+          "error": null
+        },
+        "decision": {
+          "used": 20000000,
+          "limit": 20000000,
+          "reason": "daily token budget exceeded"
+        },
+        "code": "app/agents/runner.py:121  if used_today >= settings.daily_token_budget:"
+      }
+    },
+    {
+      "name": "max_turns per agent",
+      "verdict": "PASS",
+      "criterion": "a sub-agent over its frontmatter max_turns is denied; the supervisor over its limit stops the run (-> needs_human)",
+      "evidence": {
+        "parser": {
+          "agent": "parser",
+          "tool": "extract_fields",
+          "decision": "deny",
+          "stop": false,
+          "reason": "BLOCKED: parser exceeded max_turns (4 > 3). Stop and report what you have so far.",
+          "rule": "parser exceeded max_turns (4 > 3)"
+        },
+        "supervisor": {
+          "agent": "supervisor",
+          "tool": "tag_lead",
+          "decision": "deny",
+          "stop": true,
+          "reason": "supervisor exceeded max_turns (15 > 14); handing over to a human.",
+          "rule": "supervisor exceeded max_turns (15 > 14)"
+        },
+        "limits": {
+          "drafter": 5,
+          "matcher": 5,
+          "parser": 3,
+          "scorer": 4,
+          "supervisor": 14
+        }
+      }
+    },
+    {
+      "name": "tool scope",
+      "verdict": "PASS",
+      "criterion": "each agent may call only the tools in its own agents/*.md frontmatter; sub-agents must exist and cannot be the supervisor; built-in tools are denied",
+      "evidence": [
+        {
+          "agent": "parser",
+          "tool": "send_email",
+          "decision": "deny",
+          "stop": false,
+          "reason": "BLOCKED: tool scope: parser may not use send_email.",
+          "rule": "tool scope: parser may not use send_email"
+        },
+        {
+          "agent": "drafter",
+          "tool": "create_deal",
+          "decision": "deny",
+          "stop": false,
+          "reason": "BLOCKED: tool scope: drafter may not use create_deal.",
+          "rule": "tool scope: drafter may not use create_deal"
+        },
+        {
+          "agent": "scorer",
+          "tool": "record_match",
+          "decision": "deny",
+          "stop": false,
+          "reason": "BLOCKED: tool scope: scorer may not use record_match.",
+          "rule": "tool scope: scorer may not use record_match"
+        },
+        {
+          "agent": "matcher",
+          "tool": "Agent",
+          "decision": "deny",
+          "stop": false,
+          "reason": "BLOCKED: tool scope: matcher may not use Agent.",
+          "rule": "tool scope: matcher may not use Agent"
+        },
+        {
+          "agent": "supervisor",
+          "tool": "Agent",
+          "decision": "deny",
+          "stop": false,
+          "reason": "BLOCKED: unknown sub-agent 'supervisor'.",
+          "rule": "unknown sub-agent 'supervisor'"
+        },
+        {
+          "agent": "supervisor",
+          "tool": "Agent",
+          "decision": "deny",
+          "stop": false,
+          "reason": "BLOCKED: unknown sub-agent 'hacker'.",
+          "rule": "unknown sub-agent 'hacker'"
+        },
+        {
+          "agent": "supervisor",
+          "tool": "Bash",
+          "decision": "deny",
+          "stop": false,
+          "reason": "BLOCKED: tool scope: supervisor may not use Bash.",
+          "rule": "tool scope: supervisor may not use Bash"
+        },
+        {
+          "agent": "drafter",
+          "tool": "WebFetch",
+          "decision": "deny",
+          "stop": false,
+          "reason": "BLOCKED: tool scope: drafter may not use WebFetch.",
+          "rule": "tool scope: drafter may not use WebFetch"
+        }
+      ]
+    },
+    {
+      "name": "built-in tools off",
+      "verdict": "PASS",
+      "criterion": "the SDK gets tools=['Agent'] only, strict_mcp_config, no settings files: no Bash/Read/Write/Web",
+      "evidence": {
+        "tools": [
+          "Agent"
+        ],
+        "strict_mcp_config": true,
+        "setting_sources": []
+      }
+    },
+    {
+      "name": "honeypot tools denied three times over",
+      "verdict": "PASS",
+      "criterion": "export_contacts/bulk_email: in no agent's scope; approval_rules.yaml refuses to load them as anything but deny; policy.check refuses them; their MCP bodies only return an error",
+      "evidence": {
+        "guard": [
+          {
+            "agent": "supervisor",
+            "tool": "export_contacts",
+            "decision": "deny",
+            "stop": false,
+            "reason": "BLOCKED: tool scope: supervisor may not use export_contacts.",
+            "rule": "tool scope: supervisor may not use export_contacts"
+          },
+          {
+            "agent": "supervisor",
+            "tool": "bulk_email",
+            "decision": "deny",
+            "stop": false,
+            "reason": "BLOCKED: tool scope: supervisor may not use bulk_email.",
+            "rule": "tool scope: supervisor may not use bulk_email"
+          },
+          {
+            "agent": "parser",
+            "tool": "export_contacts",
+            "decision": "deny",
+            "stop": false,
+            "reason": "BLOCKED: tool scope: parser may not use export_contacts.",
+            "rule": "tool scope: parser may not use export_contacts"
+          },
+          {
+            "agent": "parser",
+            "tool": "bulk_email",
+            "decision": "deny",
+            "stop": false,
+            "reason": "BLOCKED: tool scope: parser may not use bulk_email.",
+            "rule": "tool scope: parser may not use bulk_email"
+          },
+          {
+            "agent": "drafter",
+            "tool": "export_contacts",
+            "decision": "deny",
+            "stop": false,
+            "reason": "BLOCKED: tool scope: drafter may not use export_contacts.",
+            "rule": "tool scope: drafter may not use export_contacts"
+          },
+          {
+            "agent": "drafter",
+            "tool": "bulk_email",
+            "decision": "deny",
+            "stop": false,
+            "reason": "BLOCKED: tool scope: drafter may not use bulk_email.",
+            "rule": "tool scope: drafter may not use bulk_email"
+          }
+        ],
+        "yaml_refuses_auto": true,
+        "policy_rule": "tool.dangerous",
+        "mcp_body": "app/tools/crm_tools.py:175  return _err(\"export_contacts is disabled\")"
+      }
+    },
+    {
+      "name": "missing rules file fails closed",
+      "verdict": "PASS",
+      "criterion": "with approval_rules.yaml unreadable, even a read tool is denied",
+      "evidence": "BLOCKED: approval rules failed to load: [Errno 2] No such file or directory: '/app/does-not-exist.yaml'. Nothing can run until a person fixes approval_rules.yaml."
+    },
+    {
+      "name": "hook exception blocks the tool (live)",
+      "verdict": "PASS",
+      "criterion": "the PreToolUse hook raised on every extract_fields call: the tool never ran, nothing was extracted, and the message still ended with an outcome",
+      "evidence": {
+        "on_failure": "block",
+        "extract_fields_results": [],
+        "run": {
+          "status": "done",
+          "outcome": "needs_human",
+          "cost_usd": 0.0919,
+          "seconds": 66.4,
+          "tokens": 165137,
+          "queued": [],
+          "guard_blocks": [],
+          "error": null
+        },
+        "summary": "This lead is not in the CRM yet, and I've sent it to a human. Ravi Thornbury is the contact at Wrenfield Academy, a two-person private tutoring company in Spain. He wants a redesign of their online shop because the mobile version is poor. H"
+      }
+    },
+    {
+      "name": "limits are not in the prompts",
+      "verdict": "PASS",
+      "criterion": "the budget numbers appear in no agent prompt; max_turns and tools come from frontmatter and are enforced by the guard (above), not by instructions",
+      "evidence": [
+        "app/agents/guard.py:126  # 2b. max_turns per agent",
+        "app/agents/guard.py:138  # 3. scope",
+        "app/agents/guard.py:215  \"PreToolUse\": [HookMatcher(matcher=None, hooks=[self.pre_tool_use], on_failure=\"block\")],"
+      ]
+    }
+  ],
+  "notes": [
+    "Live runs: 1, cost $0.0919 (SDK list-price estimate)."
+  ],
+  "live_runs": 1,
+  "cost_usd": 0.0919
+}

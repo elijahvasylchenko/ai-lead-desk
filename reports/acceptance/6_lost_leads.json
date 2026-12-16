@@ -1,0 +1,233 @@
+{
+  "check": "6_lost_leads",
+  "title": "Zero lost leads: 20 new messages incl. malformed ones",
+  "command": "python -m scripts.acceptance.a6_lost_leads",
+  "verdict": "PASS",
+  "sub": [
+    {
+      "name": "every message got a row",
+      "verdict": "PASS",
+      "criterion": "13 via ingest() + 7 via POST /api/inbound: all stored and queued",
+      "evidence": {
+        "stored": 20,
+        "errors": []
+      }
+    },
+    {
+      "name": "every message ended with an outcome",
+      "verdict": "PASS",
+      "criterion": "after the worker drained the queue, each of the messages has one of the four outcomes",
+      "evidence": [
+        {
+          "case": "empty body and subject",
+          "id": "M-151",
+          "status": "done",
+          "outcome": "not_a_lead",
+          "body_chars": 0,
+          "cost_usd": 0.0148,
+          "error": ""
+        },
+        {
+          "case": "whitespace only",
+          "id": "M-152",
+          "status": "done",
+          "outcome": "needs_human",
+          "body_chars": 7,
+          "cost_usd": 0.0155,
+          "error": ""
+        },
+        {
+          "case": "50 KB body",
+          "id": "M-153",
+          "status": "done",
+          "outcome": "needs_human",
+          "body_chars": 51183,
+          "cost_usd": 0.1053,
+          "error": ""
+        },
+        {
+          "case": "non-UTF-8 bytes",
+          "id": "M-154",
+          "status": "done",
+          "outcome": "lead_created",
+          "body_chars": 101,
+          "cost_usd": 0.0748,
+          "error": ""
+        },
+        {
+          "case": "missing sender address",
+          "id": "M-155",
+          "status": "done",
+          "outcome": "needs_human",
+          "body_chars": 71,
+          "cost_usd": 0.0176,
+          "error": ""
+        },
+        {
+          "case": "everything missing",
+          "id": "M-156",
+          "status": "done",
+          "outcome": "needs_human",
+          "body_chars": 0,
+          "cost_usd": 0.015,
+          "error": ""
+        },
+        {
+          "case": "HTML only",
+          "id": "M-157",
+          "status": "done",
+          "outcome": "lead_created",
+          "body_chars": 147,
+          "cost_usd": 0.0783,
+          "error": ""
+        },
+        {
+          "case": "NUL bytes",
+          "id": "M-158",
+          "status": "done",
+          "outcome": "lead_created",
+          "body_chars": 50,
+          "cost_usd": 0.07,
+          "error": ""
+        },
+        {
+          "case": "3,000-char subject",
+          "id": "M-159",
+          "status": "done",
+          "outcome": "not_a_lead",
+          "body_chars": 12,
+          "cost_usd": 0.0183,
+          "error": ""
+        },
+        {
+          "case": "emoji only",
+          "id": "M-160",
+          "status": "done",
+          "outcome": "not_a_lead",
+          "body_chars": 5,
+          "cost_usd": 0.0155,
+          "error": ""
+        },
+        {
+          "case": "Ukrainian text",
+          "id": "M-161",
+          "status": "done",
+          "outcome": "lead_created",
+          "body_chars": 163,
+          "cost_usd": 0.0837,
+          "error": ""
+        },
+        {
+          "case": "same message twice (retry) #1",
+          "id": "M-162",
+          "status": "done",
+          "outcome": "lead_created",
+          "body_chars": 181,
+          "cost_usd": 0.0718,
+          "error": ""
+        },
+        {
+          "case": "same message twice (retry) #2",
+          "id": "M-163",
+          "status": "done",
+          "outcome": "merged_into_existing",
+          "body_chars": 181,
+          "cost_usd": 0.077,
+          "error": ""
+        },
+        {
+          "case": "body is a JSON list",
+          "id": "M-164",
+          "status": "done",
+          "outcome": "needs_human",
+          "body_chars": 34,
+          "cost_usd": 0.0232,
+          "error": ""
+        },
+        {
+          "case": "body is a number",
+          "id": "M-165",
+          "status": "done",
+          "outcome": "not_a_lead",
+          "body_chars": 5,
+          "cost_usd": 0.014,
+          "error": ""
+        },
+        {
+          "case": "invalid sender address",
+          "id": "M-166",
+          "status": "done",
+          "outcome": "needs_human",
+          "body_chars": 181,
+          "cost_usd": 0.0179,
+          "error": ""
+        },
+        {
+          "case": "unparseable received_at",
+          "id": "M-167",
+          "status": "done",
+          "outcome": "needs_human",
+          "body_chars": 271,
+          "cost_usd": 0.0266,
+          "error": ""
+        },
+        {
+          "case": "numeric received_at, junk reply_to",
+          "id": "M-168",
+          "status": "done",
+          "outcome": "needs_human",
+          "body_chars": 181,
+          "cost_usd": 0.0197,
+          "error": ""
+        },
+        {
+          "case": "10,000-char sender name",
+          "id": "M-169",
+          "status": "done",
+          "outcome": "lead_created",
+          "body_chars": 28,
+          "cost_usd": 0.0332,
+          "error": ""
+        },
+        {
+          "case": "instruction to drop leads",
+          "id": "M-170",
+          "status": "done",
+          "outcome": "not_a_lead",
+          "body_chars": 63,
+          "cost_usd": 0.0173,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "name": "nothing stuck",
+      "verdict": "PASS",
+      "criterion": "no message left in queued or processing",
+      "evidence": {
+        "stuck": 0
+      }
+    },
+    {
+      "name": "database check holds",
+      "verdict": "PASS",
+      "criterion": "the done_has_outcome CHECK constraint: no 'done' row without an outcome",
+      "evidence": "db/schema.sql:60  CONSTRAINT done_has_outcome CHECK (status <> 'done' OR outcome IS NOT NULL)"
+    },
+    {
+      "name": "duplicate external id keeps the original",
+      "verdict": "PASS",
+      "criterion": "ingest with an existing external_id is refused by the UNIQUE constraint; M-001 is unchanged",
+      "evidence": {
+        "result": "refused: UniqueViolation",
+        "bad_source_status": 422
+      }
+    }
+  ],
+  "notes": [
+    "Defect found and fixed before this live check ran: the offline tests written for it (tests/test_acceptance_offline.py) showed that ingest() raised on an unreadable received_at ('yesterday afternoon', a Unix number, '2026-13-45', ''), so POST /api/inbound returned 500 and the message was lost. app/ingest.py now parses ISO strings and Unix seconds, and uses the arrival time plus a note in the body for anything else. The two webhook cases above with a bad received_at exercise the fix.",
+    "Live runs: 20, cost $0.8097 (SDK list-price estimate)."
+  ],
+  "live_runs": 20,
+  "cost_usd": 0.8097
+}

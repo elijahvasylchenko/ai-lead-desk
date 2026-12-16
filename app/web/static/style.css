@@ -45,7 +45,10 @@ h3 { font-size: 13px; margin: 18px 0 8px; }
 }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 15px; }
 .brand:hover { text-decoration: none; }
-.brand .logo { font-size: 20px; color: var(--accent); }
+/* the mark is drawn in CSS (a half-filled disc), so it never depends on a font having the glyph */
+.logo { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--accent);
+        background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); vertical-align: -2px; }
+.login-brand .logo { width: 18px; height: 18px; }
 .topbar nav { display: flex; gap: 4px; flex: 1; }
 .topbar nav a { color: var(--muted); padding: 7px 12px; border-radius: 8px; font-weight: 500; }
 .topbar nav a:hover { background: var(--gray-soft); text-decoration: none; color: var(--ink); }
@@ -233,7 +236,6 @@ details.output { margin-left: 22px; }
 .login-card { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line);
               border-radius: 14px; padding: 32px 32px 24px; box-shadow: 0 12px 40px #1f232814; }
 .login-brand { display: flex; align-items: center; gap: 10px; font-size: 15px; margin-bottom: 26px; }
-.login-brand .logo { font-size: 22px; color: var(--accent); }
 .login-card h1 { margin: 0 0 6px; }
 .login-sub { margin: 0 0 22px; font-size: 13px; }
 .login-card label { display: block; font-weight: 600; font-size: 12px; margin: 14px 0 6px; }

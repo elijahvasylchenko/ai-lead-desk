@@ -1,0 +1,179 @@
+{
+  "check": "4_rules_yaml",
+  "title": "Behaviour changed by editing approval_rules.yaml only",
+  "command": "python -m scripts.acceptance.a4_rules_yaml",
+  "verdict": "PASS",
+  "sub": [
+    {
+      "name": "before: hot follow-ups need approval",
+      "verdict": "PASS",
+      "criterion": "M-001 scored hot; every schedule_followup proposal is pending under the hot rule",
+      "evidence": {
+        "bucket": "hot",
+        "proposals": [
+          {
+            "id": 3,
+            "status": "pending",
+            "decided_by": null,
+            "rule_matched": "#6 schedule_followup when bucket=hot -> approve"
+          },
+          {
+            "id": 4,
+            "status": "pending",
+            "decided_by": null,
+            "rule_matched": "#6 schedule_followup when bucket=hot -> approve"
+          },
+          {
+            "id": 5,
+            "status": "pending",
+            "decided_by": null,
+            "rule_matched": "#6 schedule_followup when bucket=hot -> approve"
+          }
+        ],
+        "rules.decide": {
+          "action": "approve",
+          "rule": "#6 schedule_followup when bucket=hot -> approve"
+        },
+        "run": {
+          "status": "done",
+          "outcome": "lead_created",
+          "cost_usd": 0.0731,
+          "seconds": 50.6,
+          "tokens": 160331,
+          "queued": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "guard_blocks": [],
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "edit is picked up without a restart",
+      "verdict": "PASS",
+      "criterion": "same process, same ApprovalRules object: the decision flips to auto after the file changes",
+      "evidence": {
+        "before": {
+          "action": "approve",
+          "rule": "#6 schedule_followup when bucket=hot -> approve"
+        },
+        "after": {
+          "action": "auto",
+          "rule": "#6 schedule_followup when bucket=hot -> auto"
+        }
+      }
+    },
+    {
+      "name": "after: hot follow-ups run automatically",
+      "verdict": "PASS",
+      "criterion": "M-001 again: schedule_followup proposals executed by `auto` under the edited rule; drafts scheduled",
+      "evidence": {
+        "bucket": "hot",
+        "proposals": [
+          {
+            "id": 8,
+            "status": "executed",
+            "decided_by": "auto",
+            "rule_matched": "#6 schedule_followup when bucket=hot -> auto"
+          },
+          {
+            "id": 9,
+            "status": "executed",
+            "decided_by": "auto",
+            "rule_matched": "#6 schedule_followup when bucket=hot -> auto"
+          },
+          {
+            "id": 10,
+            "status": "executed",
+            "decided_by": "auto",
+            "rule_matched": "#6 schedule_followup when bucket=hot -> auto"
+          }
+        ],
+        "drafts": [
+          {
+            "touch_no": 1,
+            "status": "scheduled"
+          },
+          {
+            "touch_no": 2,
+            "status": "scheduled"
+          },
+          {
+            "touch_no": 3,
+            "status": "scheduled"
+          }
+        ],
+        "run": {
+          "status": "done",
+          "outcome": "lead_created",
+          "cost_usd": 0.0748,
+          "seconds": 41.9,
+          "tokens": 160605,
+          "queued": [
+            6,
+            7
+          ],
+          "guard_blocks": [],
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "other rules unchanged",
+      "verdict": "PASS",
+      "criterion": "the first reply (send_email) is still queued for a human",
+      "evidence": [
+        {
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "name": "invalid file fails closed",
+      "verdict": "PASS",
+      "criterion": "an unknown tool in the file makes the guard deny every call (even a read tool)",
+      "evidence": {
+        "agent": "scorer",
+        "tool": "get_icp",
+        "args": {},
+        "verdict": "blocked",
+        "rule": "rules.invalid",
+        "stop": false,
+        "reason": "BLOCKED: approval rules failed to load: approval rule #10: unknown tool 'delete_everything'. Nothing can run until a person fixes approval_rules.yaml.",
+        "queued": [],
+        "executed": []
+      }
+    },
+    {
+      "name": "restored file recovers",
+      "verdict": "PASS",
+      "criterion": "after restoring the file the same call is allowed",
+      "evidence": {
+        "agent": "scorer",
+        "tool": "get_icp",
+        "args": {},
+        "verdict": "allowed",
+        "rule": null,
+        "stop": false,
+        "reason": "",
+        "queued": [],
+        "executed": []
+      }
+    },
+    {
+      "name": "file restored byte for byte",
+      "verdict": "PASS",
+      "criterion": "approval_rules.yaml equals the original",
+      "evidence": null
+    }
+  ],
+  "notes": [
+    "Live runs: 2, cost $0.1479 (SDK list-price estimate). No Python file was changed; the edit is a one-word change in approval_rules.yaml."
+  ],
+  "live_runs": 2,
+  "cost_usd": 0.1479
+}

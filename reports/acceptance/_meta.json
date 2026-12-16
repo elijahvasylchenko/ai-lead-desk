@@ -1,0 +1,38 @@
+{
+  "demo_before": {
+    "runs": 684,
+    "decisions": 3495,
+    "proposals": 512,
+    "activities": 422,
+    "inbound_messages": 150
+  },
+  "rules_sha_before": "5b31b5c12758ecff",
+  "started": "2026-12-16T21:20:17+00:00",
+  "pytest_cmd": "pytest -q -p no:cacheprovider",
+  "pytest_out": [
+    "143 passed in 18.38s"
+  ],
+  "demo_after": {
+    "runs": 684,
+    "decisions": 3495,
+    "proposals": 512,
+    "activities": 422,
+    "inbound_messages": 150
+  },
+  "rules_sha_after": "5b31b5c12758ecff",
+  "finished": "2026-12-16T21:43:02+00:00",
+  "commit": "f247002-dirty",
+  "reruns": [
+    {
+      "checks": [
+        "a3"
+      ],
+      "at": "2026-12-16T21:40:50+00:00"
+    }
+  ],
+  "history": [
+    "a5 ran on its own first (result written 2026-12-16 21:19 UTC), before the app/ingest.py fix, which a5 does not use",
+    "a1, a2, a3, a4, a6, a7 ran 2026-12-16 21:20 to 21:40 UTC"
+  ],
+  "pytest_at": "2026-12-16T21:51:06+00:00"
+}

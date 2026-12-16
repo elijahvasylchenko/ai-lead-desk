@@ -1,0 +1,163 @@
+{
+  "check": "7_cost",
+  "title": "Cost and tokens come from the SDK and match the database",
+  "command": "python -m scripts.acceptance.a7_cost",
+  "verdict": "PASS",
+  "sub": [
+    {
+      "name": "M-001: total cost",
+      "verdict": "PASS",
+      "criterion": "sum of runs.cost_usd == ResultMessage.total_cost_usd; the outcome decision row holds the same figure",
+      "evidence": {
+        "sdk_total_cost_usd": 0.07248422000000002,
+        "db_sum_cost_usd": 0.072485,
+        "outcome_row_cost": 0.072484,
+        "results_seen": 5,
+        "run": {
+          "status": "done",
+          "outcome": "lead_created",
+          "cost_usd": 0.0725,
+          "seconds": 41.5,
+          "tokens": 159340,
+          "queued": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "guard_blocks": [],
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "M-001: tokens and cost per model",
+      "verdict": "PASS",
+      "criterion": "per model, the runs rows add up to ResultMessage.model_usage (tokens exact up to rounding of the per-agent split, cost to the 6-decimal column)",
+      "evidence": [
+        {
+          "model": "claude-haiku-5-5",
+          "db": {
+            "input": 1451,
+            "output": 2653,
+            "cache_read": 21497,
+            "cache_creation": 6494,
+            "cost": 0.002499
+          },
+          "sdk": {
+            "input": 1451,
+            "output": 2653,
+            "cache_read": 21497,
+            "cache_creation": 6494,
+            "cost": 0.002498
+          },
+          "runs": 3,
+          "ok": true
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "db": {
+            "input": 28,
+            "output": 3566,
+            "cache_read": 114524,
+            "cache_creation": 9127,
+            "cost": 0.069986
+          },
+          "sdk": {
+            "input": 28,
+            "output": 3566,
+            "cache_read": 114524,
+            "cache_creation": 9127,
+            "cost": 0.069986
+          },
+          "runs": 2,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "M-004: total cost",
+      "verdict": "PASS",
+      "criterion": "sum of runs.cost_usd == ResultMessage.total_cost_usd; the outcome decision row holds the same figure",
+      "evidence": {
+        "sdk_total_cost_usd": 0.015893910000000004,
+        "db_sum_cost_usd": 0.015894,
+        "outcome_row_cost": 0.015894,
+        "results_seen": 2,
+        "run": {
+          "status": "done",
+          "outcome": "not_a_lead",
+          "cost_usd": 0.0159,
+          "seconds": 11.7,
+          "tokens": 42256,
+          "queued": [],
+          "guard_blocks": [],
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "M-004: tokens and cost per model",
+      "verdict": "PASS",
+      "criterion": "per model, the runs rows add up to ResultMessage.model_usage (tokens exact up to rounding of the per-agent split, cost to the 6-decimal column)",
+      "evidence": [
+        {
+          "model": "claude-haiku-5-5",
+          "db": {
+            "input": 1347,
+            "output": 895,
+            "cache_read": 5451,
+            "cache_creation": 1340,
+            "cost": 0.000804
+          },
+          "sdk": {
+            "input": 1347,
+            "output": 895,
+            "cache_read": 5451,
+            "cache_creation": 1340,
+            "cost": 0.000804
+          },
+          "runs": 1,
+          "ok": true
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "db": {
+            "input": 8,
+            "output": 526,
+            "cache_read": 29962,
+            "cache_creation": 2727,
+            "cost": 0.01509
+          },
+          "sdk": {
+            "input": 8,
+            "output": 526,
+            "cache_read": 29962,
+            "cache_creation": 2727,
+            "cost": 0.01509
+          },
+          "runs": 1,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "dashboard metrics match",
+      "verdict": "PASS",
+      "criterion": "the Metrics page's total cost == sum of runs == sum of the SDK's totals for the runs in this DB",
+      "evidence": {
+        "metrics_total": "0.088379",
+        "runs_total": 0.088379,
+        "sdk_total": 0.088378
+      }
+    }
+  ],
+  "notes": [
+    "Per-model figures are exact (from ResultMessage.model_usage). The split between agents that share a model (supervisor+drafter on Sonnet, parser+matcher+scorer on Haiku) is derived from per-call token counts and marked cost_estimated in the DB and 'estimated split' in the dashboard (app/agents/costs.py).",
+    "Credential: a Claude subscription token, so these are the SDK's list-price figures, not charges.",
+    "Live runs: 2, cost $0.0884."
+  ],
+  "live_runs": 2,
+  "cost_usd": 0.0884
+}

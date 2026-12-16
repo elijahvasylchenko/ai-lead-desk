@@ -3,7 +3,13 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-docs/
+# docs/ is local (plan, handoff) except the portfolio deliverables
+docs/*
+!docs/demo-script.md
+!docs/portfolio-pack.md
+!docs/screenshots/
+docs/screenshots/*
+!docs/screenshots/portfolio/
 reports/runs/
 support-desk-demo-prompt.md
 HANDOFF.md

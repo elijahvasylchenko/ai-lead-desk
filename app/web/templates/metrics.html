@@ -18,8 +18,8 @@
     <div class="kpi-sub">{{ m.drafted }} of {{ m.leads }} leads</div></div>
   <div class="kpi"><div class="kpi-label">Proposals pending</div><div class="kpi-value"><a href="/approvals">{{ p.pending }}</a></div>
     <div class="kpi-sub">{{ p.executed }} approved · {{ p.rejected }} rejected · {{ p.edited }} edited · {{ p.auto }} auto</div></div>
-  <div class="kpi"><div class="kpi-label">Avg cost per lead</div><div class="kpi-value">{{ c.avg_cost | money(3) }}</div>
-    <div class="kpi-sub">{{ c.total_cost | money(2) }} total · {{ c.n }} runs · {{ c.avg_tokens | num }} tok avg</div></div>
+  <div class="kpi"><div class="kpi-label">Avg cost per message</div><div class="kpi-value">{{ c.avg_cost | money(3) }}</div>
+    <div class="kpi-sub">{{ c.total_cost | money(2) }} total · {{ c.n }} messages · {{ c.avg_tokens | num }} tok avg</div></div>
   <div class="kpi"><div class="kpi-label">Blocked · injections</div><div class="kpi-value">{{ m.blocked.n }} · {{ m.injections.n }}</div>
     <div class="kpi-sub">blocks on {{ m.blocked.messages }} msgs · injections flagged on {{ m.injections.messages }}</div></div>
 </div>

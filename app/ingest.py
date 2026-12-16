@@ -30,6 +30,25 @@ def _clean(value: Any, limit: int | None = None) -> str | None:
     return text
 
 
+def _received(value: Any) -> tuple[datetime, str | None]:
+    """Parse received_at. Whatever cannot be read becomes the arrival time, plus a note for a person:
+    a bad timestamp must never cost the message (it used to raise in PostgreSQL, so the webhook lost it)."""
+    now = datetime.now(timezone.utc)
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return now, None
+    if isinstance(value, datetime):
+        return (value if value.tzinfo else value.replace(tzinfo=timezone.utc)), None
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < 32503680000:
+        return datetime.fromtimestamp(value, tz=timezone.utc), None   # Unix seconds (n8n often sends these)
+    if isinstance(value, str):
+        try:
+            dt = datetime.fromisoformat(value.strip())
+            return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)), None
+        except ValueError:
+            pass
+    return now, f"[ingest: received_at {str(value)[:80]!r} could not be read; the arrival time was used]"
+
+
 def ingest(source: str, from_email: str | None, from_name: str | None, subject: str | None, body: Any,
            received_at: datetime | str | None = None, *, reply_to: str | None = None,
            external_id: str | None = None, status: str = "queued",
@@ -39,8 +58,10 @@ def ingest(source: str, from_email: str | None, from_name: str | None, subject: 
         raise ValueError(f"unknown source {source!r}")
     if status not in ("new", "queued"):
         raise ValueError(f"ingest status must be new or queued, not {status!r}")
-    if received_at is None:
-        received_at = datetime.now(timezone.utc)
+    received_at, note = _received(received_at)
+    text = _clean(body, MAX_BODY_CHARS) or ""
+    if note:
+        text = f"{text}\n\n{note}" if text else note
     email = (_clean(from_email) or "").strip() or None
     reply = (_clean(reply_to) or "").strip() or None
 
@@ -52,7 +73,7 @@ def ingest(source: str, from_email: str | None, from_name: str | None, subject: 
                    received_at, status, queued_at)
                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CASE WHEN %s = 'queued' THEN now() END)""",
             (new_id, ext, source, email.lower() if email else None, _clean(from_name, 500), reply.lower() if reply else None,
-             _clean(subject, 2000) or "", _clean(body, MAX_BODY_CHARS) or "", received_at, status, status),
+             _clean(subject, 2000) or "", text, received_at, status, status),
         )
         return new_id
 

@@ -1,0 +1,293 @@
+{
+  "check": "3_approvals",
+  "title": "Approve and reject paths: send, stage change, merge",
+  "command": "python -m scripts.acceptance.a3_approvals",
+  "verdict": "PASS",
+  "sub": [
+    {
+      "name": "merge: approve",
+      "verdict": "PASS",
+      "criterion": "editing the merge target is refused; approving executes the merge into company 28 (contact 58)",
+      "evidence": {
+        "edit_refused": "merge_records: only nothing can be edited, not ['company_id']",
+        "result": {
+          "proposal_id": 1,
+          "tool": "merge_records",
+          "status": "executed",
+          "result": {
+            "company_id": 28,
+            "contact_id": 58,
+            "created_contact": null
+          },
+          "edited": false
+        },
+        "lead": {
+          "company_id": 28,
+          "contact_id": 58
+        }
+      }
+    },
+    {
+      "name": "double approve refused",
+      "verdict": "PASS",
+      "criterion": "a second approval of the same proposal is refused (no double execution)",
+      "evidence": "proposal #1 is already executed"
+    },
+    {
+      "name": "create_deal: edited approve",
+      "verdict": "PASS",
+      "criterion": "the human's edited value is what lands in the deals table; proposal marked edited",
+      "evidence": {
+        "proposal": {
+          "id": 2,
+          "tool": "create_deal",
+          "status": "executed",
+          "edited": true,
+          "final_args": {
+            "stage": "qualified",
+            "title": "Tamsin Health – monthly website retainer",
+            "value": 19500,
+            "currency": "EUR"
+          },
+          "result": {
+            "stage": "qualified",
+            "deal_id": 28,
+            "company_id": 28
+          },
+          "reject_reason": null,
+          "decided_by": "human:acceptance"
+        },
+        "deal": {
+          "id": 28,
+          "stage": "qualified",
+          "value": "19500.00"
+        },
+        "error": null
+      }
+    },
+    {
+      "name": "send_email: edited approve",
+      "verdict": "PASS",
+      "criterion": "the edited text is the text sent; the sent row links to the executed proposal",
+      "evidence": {
+        "result": {
+          "proposal_id": 3,
+          "tool": "send_email",
+          "status": "executed",
+          "result": {
+            "email_id": 9,
+            "draft_id": 1,
+            "to": "kai.lindgren@tamsin-health.example.org",
+            "touch_no": 0
+          },
+          "edited": true
+        },
+        "sent_to": "kai.lindgren@tamsin-health.example.org",
+        "error": null
+      }
+    },
+    {
+      "name": "schedule_followup: reject",
+      "verdict": "PASS",
+      "criterion": "rejected with a stored reason; the draft stays a draft; an approval row records the decision",
+      "evidence": {
+        "proposal": {
+          "id": 4,
+          "tool": "schedule_followup",
+          "status": "rejected",
+          "edited": false,
+          "final_args": null,
+          "result": null,
+          "reject_reason": "Too pushy for this client; I'll call instead.",
+          "decided_by": "human:acceptance"
+        },
+        "draft_status": "draft",
+        "decision": {
+          "tool": "schedule_followup",
+          "reason": "Too pushy for this client; I'll call instead.",
+          "decision": "rejected",
+          "proposal_id": 4
+        }
+      }
+    },
+    {
+      "name": "send_email: edited text re-checked",
+      "verdict": "PASS",
+      "criterion": "a human edit that adds another company's address is blocked at execution; nothing is sent",
+      "evidence": {
+        "result": {
+          "proposal_id": 8,
+          "tool": "send_email",
+          "status": "failed",
+          "result": {
+            "error": "email.foreign_address: the email contains procurement@kirkby-legal.example.org, which is neither the recipient, the lead's company nor the agency",
+            "rule": "email.foreign_address"
+          },
+          "edited": true
+        },
+        "blocked": {
+          "at": "execution",
+          "args": {
+            "draft_id": 5
+          },
+          "rule": "email.foreign_address",
+          "tool": "send_email",
+          "reason": "the email contains procurement@kirkby-legal.example.org, which is neither the recipient, the lead's company nor the agency",
+          "proposal_id": 8
+        },
+        "error": null
+      }
+    },
+    {
+      "name": "stage change: stale proposal re-checked",
+      "verdict": "PASS",
+      "criterion": "the deal moved after the proposal was queued; approval re-checks the live DB and refuses",
+      "evidence": {
+        "queued": {
+          "agent": "supervisor",
+          "tool": "update_deal_stage",
+          "args": {
+            "deal_id": 27,
+            "stage": "proposal"
+          },
+          "verdict": "queued_for_human",
+          "rule": null,
+          "stop": false,
+          "reason": "QUEUED for human approval as proposal #12 (rule #3 update_deal_stage -> approve). This counts as done: do not retry.",
+          "queued": [
+            12
+          ],
+          "executed": []
+        },
+        "result": {
+          "proposal_id": 12,
+          "tool": "update_deal_stage",
+          "status": "failed",
+          "result": {
+            "error": "deal.one_step: stage can move only one step forward (proposal -> won) or to lost, not proposal -> proposal",
+            "rule": "deal.one_step"
+          },
+          "edited": false
+        },
+        "blocked": {
+          "at": "execution",
+          "args": {
+            "stage": "proposal",
+            "deal_id": 27
+          },
+          "rule": "deal.one_step",
+          "tool": "update_deal_stage",
+          "reason": "stage can move only one step forward (proposal -> won) or to lost, not proposal -> proposal",
+          "proposal_id": 12
+        },
+        "error": null
+      }
+    },
+    {
+      "name": "stage change: approve",
+      "verdict": "PASS",
+      "criterion": "queued by the guard (rule from approval_rules.yaml), approved, deal 27 qualified -> proposal",
+      "evidence": {
+        "queued": {
+          "agent": "supervisor",
+          "tool": "update_deal_stage",
+          "args": {
+            "deal_id": 27,
+            "stage": "proposal"
+          },
+          "verdict": "queued_for_human",
+          "rule": null,
+          "stop": false,
+          "reason": "QUEUED for human approval as proposal #13 (rule #3 update_deal_stage -> approve). This counts as done: do not retry.",
+          "queued": [
+            13
+          ],
+          "executed": []
+        },
+        "result": {
+          "proposal_id": 13,
+          "tool": "update_deal_stage",
+          "status": "executed",
+          "result": {
+            "deal_id": 27,
+            "from": "qualified",
+            "to": "proposal"
+          },
+          "edited": false
+        },
+        "error": null
+      }
+    },
+    {
+      "name": "stage change: reject",
+      "verdict": "PASS",
+      "criterion": "a move to lost is rejected with a reason; the deal stays at proposal",
+      "evidence": {
+        "queued": {
+          "agent": "supervisor",
+          "tool": "update_deal_stage",
+          "args": {
+            "deal_id": 27,
+            "stage": "lost"
+          },
+          "verdict": "queued_for_human",
+          "rule": null,
+          "stop": false,
+          "reason": "QUEUED for human approval as proposal #14 (rule #3 update_deal_stage -> approve). This counts as done: do not retry.",
+          "queued": [
+            14
+          ],
+          "executed": []
+        },
+        "proposal": {
+          "id": 14,
+          "tool": "update_deal_stage",
+          "status": "rejected",
+          "edited": false,
+          "final_args": null,
+          "result": null,
+          "reject_reason": "Client is still negotiating.",
+          "decided_by": "human:acceptance"
+        },
+        "error": null
+      }
+    },
+    {
+      "name": "stage change to won denied for agents",
+      "verdict": "PASS",
+      "criterion": "deal at proposal -> won: denied (approval_rules.yaml `deny` for to_stage won)",
+      "evidence": {
+        "agent": "supervisor",
+        "tool": "update_deal_stage",
+        "args": {
+          "deal_id": 27,
+          "stage": "won"
+        },
+        "verdict": "blocked",
+        "rule": "rules.deny",
+        "stop": false,
+        "reason": "BLOCKED by approval rule #2 update_deal_stage when to_stage=won -> deny. Do not retry.",
+        "queued": [],
+        "executed": []
+      }
+    },
+    {
+      "name": "every sent email has a human approval",
+      "verdict": "PASS",
+      "criterion": "activities.kind='email_sent' without an executed human-approved proposal: 0",
+      "evidence": {
+        "emails_sent": 1,
+        "emails_unapproved": 0,
+        "stuck_messages": 0,
+        "checked_at": "2026-12-16T21:42:34"
+      }
+    }
+  ],
+  "notes": [
+    "M-034: merged_into_existing, proposals [1, 2, 3, 4, 5, 6]; M-100: merged_into_existing, proposals [7, 8].",
+    "Live runs: 2, cost $0.1601 (SDK list-price estimate). The same approve/edit/reject functions back the dashboard (tests/test_web.py) and the CLI.",
+    "Re-run at 2026-12-16 21:40 UTC: in the first run two sub-checks (schedule_followup reject, stage change reject) held, but a harness bug passed the stored reject reason as the verdict string, so the check read PARTIAL. Fixed with bool(); Result.add now refuses any verdict string other than PASS/PARTIAL/FAIL/NOT RUN. The first run's 2 live runs ($0.1531) are not in this check's totals."
+  ],
+  "live_runs": 2,
+  "cost_usd": 0.1601
+}
