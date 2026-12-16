@@ -32,7 +32,7 @@ from claude_agent_sdk import (
 from app.agents.costs import TokenTally, reconcile
 from app.agents.guard import AGENT_TOOL_NAMES, Guard, RunState
 from app.agents.loader import AgentSpec, load_agents
-from app.config import claude_auth_env, settings
+from app.config import claude_auth_env, cli_tuning_env, settings
 from app.db import conn, fetch_one
 from app.tools import crm
 from app.tools.crm_tools import SERVER_KEY, build_crm_server, short_name
@@ -86,6 +86,7 @@ def build_options(state: RunState, specs: dict[str, AgentSpec]) -> ClaudeAgentOp
     return ClaudeAgentOptions(
         system_prompt=sup.prompt,
         model=sup.model,
+        effort=sup.effort,
         max_turns=sup.max_turns,
         max_budget_usd=settings.lead_budget_usd,
         agents=subagents,
@@ -96,7 +97,7 @@ def build_options(state: RunState, specs: dict[str, AgentSpec]) -> ClaudeAgentOp
         hooks=Guard(state).hooks(),
         setting_sources=[],              # ignore user/project settings and CLAUDE.md
         wait_for_background_agents=True,
-        env={**claude_auth_env(), "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"},
+        env={**cli_tuning_env(), **claude_auth_env(), "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"},
         cwd=str(settings.data_dir),
     )
 
@@ -108,6 +109,7 @@ async def run_message(message_id: int, dump: Path | None = None, redteam: bool =
                       trace: TraceFn | None = None) -> RunOutcome:
     """Process one inbound message. redteam=True simulates a compromised supervisor."""
     say = trace or (lambda _s: None)
+    dump_f = dump.open("w") if dump else None   # before any DB change: a bad path must not strand the message
     msg = await asyncio.to_thread(crm.get_message, message_id)
     started = time.monotonic()
 
@@ -140,7 +142,6 @@ async def run_message(message_id: int, dump: Path | None = None, redteam: bool =
     run_error: str | None = None
     final_text = ""
     seen_turns: set[str] = set()
-    dump_f = dump.open("w") if dump else None
 
     try:
         async for m in query(prompt=message_prompt(msg), options=build_options(state, specs)):
@@ -256,7 +257,13 @@ async def run_message(message_id: int, dump: Path | None = None, redteam: bool =
         await asyncio.to_thread(crm.log_decision, message_id, "system",
                                 "limit" if state.stop_reason == "max_turns" else "budget", detail, lead_id)
         summary = f"Stopped: {detail['reason']}; routed to a human. " + summary
-    elif result is None or (result.is_error and not recorded):
+    elif run_error and recorded:
+        # The SDK raised after the agents recorded an outcome (e.g. a usage limit mid-run, often before any
+        # ResultMessage): the lead exists, but drafts or proposals may be missing. Keep the outcome (never lost)
+        # and mark the run failed so it is visible.
+        status, outcome = "failed", recorded
+        summary = (f"Run failed part-way ({run_error[:200]}); check drafts and proposals. " + summary).strip()
+    elif result is None or run_error or (result.is_error and not recorded):
         status, outcome = "failed", "needs_human"
         summary = summary or f"Run failed: {subtype or run_error or 'no result'}"
     elif not recorded:

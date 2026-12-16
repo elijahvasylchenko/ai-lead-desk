@@ -42,7 +42,7 @@ class Settings:
     database_url: str = _env("DATABASE_URL", "postgresql://crm:crm@localhost:5434/crm")
     admin_password: str = _env("ADMIN_PASSWORD", "change-me")
     lead_budget_usd: float = field(default_factory=lambda: float(os.environ.get("LEAD_BUDGET_USD", "0.25")))
-    lead_token_budget: int = field(default_factory=lambda: int(os.environ.get("LEAD_TOKEN_BUDGET", "150000")))
+    lead_token_budget: int = field(default_factory=lambda: int(os.environ.get("LEAD_TOKEN_BUDGET", "210000")))
     daily_token_budget: int = field(default_factory=lambda: int(os.environ.get("DAILY_TOKEN_BUDGET", "20000000")))
     agents_dir: Path = ROOT / "agents"
     rules_path: Path = ROOT / "approval_rules.yaml"
@@ -52,6 +52,19 @@ class Settings:
 
 
 settings = Settings()
+
+
+# Claude Code CLI settings the runner forwards to the CLI when they are set (cost/behaviour tuning, plan §21).
+# An explicit list, so nothing else from the environment changes how the agents run.
+CLI_TUNING_ENV = ("FORCE_PROMPT_CACHING_5M", "CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES")
+# M4 cost cut: 5-minute cache writes ($2.50/M) instead of the CLI's 1-hour TTL ($4/M). Set =0 to turn off.
+CLI_TUNING_DEFAULTS: dict[str, str] = {"FORCE_PROMPT_CACHING_5M": "1"}
+
+
+def cli_tuning_env() -> dict[str, str]:
+    out = dict(CLI_TUNING_DEFAULTS)
+    out.update({k: os.environ[k] for k in CLI_TUNING_ENV if os.environ.get(k)})
+    return {k: v for k, v in out.items() if v not in ("", "0")}
 
 
 def claude_auth_env() -> dict[str, str]:

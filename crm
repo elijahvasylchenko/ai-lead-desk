@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Same targets as the Makefile, for hosts without `make` (Docker is the only requirement).
-#   ./crm up | down | logs | db | gen-seed | seed | test [pytest args] | run M-001 | trace M-001 | cli … | drain | psql | lock
+#   ./crm up | down | logs | db | gen-seed | seed | test [pytest args] | run M-001 | trace M-001 | cli … | drain | eval … | psql | lock
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -22,6 +22,12 @@ case "$cmd" in
   trace)    run python scripts/cli.py trace "${1:?usage: ./crm trace M-001}" ;;
   cli)      run python scripts/cli.py "$@" ;;
   drain)    run python -m app.worker --drain ;;
+  eval)     # the worker is stopped for the run (nothing may compete with the eval) and started again after
+            was_up=$(docker compose ps --status running -q worker)
+            [ -n "$was_up" ] && docker compose stop worker
+            rc=0; run python scripts/eval.py "$@" || rc=$?
+            [ -n "$was_up" ] && docker compose start worker
+            exit $rc ;;
   psql)     docker compose exec db psql -U crm crm ;;
   lock)     docker run --rm -u "$(id -u):$(id -g)" -e UV_CACHE_DIR=/tmp/uv -v "$PWD":/w -w /w \
               ghcr.io/astral-sh/uv:0.9-python3.12-bookworm-slim uv lock ;;
@@ -38,6 +44,8 @@ case "$cmd" in
 ./crm trace M-001             show a message's stored trace
 ./crm cli <args>              scripts/cli.py (messages, reset, proposals, approve, reject, kill on|off|status)
 ./crm drain     run the agents on every queued message, then exit (the worker service does this continuously)
+./crm eval [--limit N] [--resume] [--messages M-001,…] [--no-redteam]
+                eval against ground truth -> reports/eval.md + eval.json (reseeds; stops the worker meanwhile)
 ./crm psql      open psql on the crm database
 ./crm lock      refresh uv.lock after editing pyproject.toml
 Same targets as the Makefile (make seed == ./crm seed).

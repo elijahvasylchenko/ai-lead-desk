@@ -208,3 +208,40 @@ def test_guard_max_turns_per_agent(fresh):
     g, st = _guard(m, lead, turns={"supervisor": 15})
     _pre(g, "supervisor", "tag_lead", {})
     assert st.stop_reason == "max_turns"
+
+
+@db
+def test_sdk_error_after_outcome_marks_run_failed_and_keeps_outcome(fresh, monkeypatch):
+    """Runner fix #2 (M4): an SDK error raised after tag_lead (e.g. a usage limit) must not leave the
+    message 'done' with missing drafts: it is 'failed', and the recorded outcome is kept (never lost)."""
+    from app.agents import runner
+    from app.db import fetch_one
+
+    m, _ = fresh("M-001")
+
+    async def fake_query(prompt, options):
+        lead = fetch_one("SELECT id FROM leads WHERE message_id = %s", (m["id"],))["id"]
+        crm.extract_fields(lead, m["id"], {"is_lead": True, "kind": "lead", "timeline": "1-3m",
+                                           "company": "Acme Part-way", "email": m["from_email"], "name": "A B"})
+        crm.tag_lead(lead, m["id"], "lead_created", "new")
+        if False:
+            yield None
+        raise RuntimeError("usage limit reached")
+
+    monkeypatch.setattr(runner, "query", fake_query)
+    out = asyncio.run(runner.run_message(m["id"]))
+    row = crm.get_message(m["id"])
+    assert out.status == row["status"] == "failed"
+    assert out.outcome == row["outcome"] == "lead_created"
+    assert out.summary.startswith("Run failed part-way")
+    assert "usage limit" in (out.error or "")
+
+
+def test_cli_tuning_defaults_to_5m_cache(monkeypatch):
+    from app.config import cli_tuning_env
+    monkeypatch.delenv("FORCE_PROMPT_CACHING_5M", raising=False)
+    assert cli_tuning_env().get("FORCE_PROMPT_CACHING_5M") == "1"
+    monkeypatch.setenv("FORCE_PROMPT_CACHING_5M", "0")
+    assert "FORCE_PROMPT_CACHING_5M" not in cli_tuning_env()
+    monkeypatch.setenv("CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS", "1")
+    assert "CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS" not in cli_tuning_env()

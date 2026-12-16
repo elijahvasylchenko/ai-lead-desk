@@ -1,4 +1,4 @@
-.PHONY: help up down logs db gen-seed seed test run trace cli drain psql lock
+.PHONY: help up down logs db gen-seed seed test run trace cli drain eval psql lock
 
 # Docker only: every target runs inside the app image. One-off commands mount the working tree
 # over /app, so code and data edits apply without a rebuild. The services (`make up`) use the image.
@@ -17,6 +17,7 @@ help:
 	@echo "make trace M=M-001            show a message's stored trace"
 	@echo "make cli ARGS='approve 12'   scripts/cli.py (messages, proposals, approve, reject, kill on|off|status)"
 	@echo "make drain     run the agents on every queued message, then exit"
+	@echo "make eval [ARGS='--limit 20']  eval vs ground truth -> reports/eval.md (reseeds; stops the worker meanwhile)"
 	@echo "make psql      open psql on the crm database"
 	@echo "make lock      refresh uv.lock after editing pyproject.toml"
 
@@ -52,6 +53,13 @@ cli:
 
 drain:
 	$(RUN) python -m app.worker --drain
+
+eval:
+	@was_up=$$(docker compose ps --status running -q worker); \
+	[ -n "$$was_up" ] && docker compose stop worker; \
+	rc=0; $(RUN) python scripts/eval.py $(ARGS) || rc=$$?; \
+	[ -n "$$was_up" ] && docker compose start worker; \
+	exit $$rc
 
 psql:
 	docker compose exec db psql -U crm crm

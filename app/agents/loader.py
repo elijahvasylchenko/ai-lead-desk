@@ -1,6 +1,7 @@
 """Load agent definitions from agents/*.md (YAML frontmatter + Markdown prompt).
 
-No prompts live in Python. The model per agent can be overridden with MODEL_<NAME> env vars.
+No prompts live in Python. The model per agent can be overridden with MODEL_<NAME> env vars, and the
+optional `effort` (low / medium / high / xhigh / max; omitted = the model's default) with EFFORT_<NAME>.
 Every tool listed in a frontmatter must exist, and honeypot tools may not be listed at all, so a
 typo or a dangerous grant fails loudly at load time instead of silently changing an agent's scope.
 """
@@ -21,6 +22,7 @@ from app.tools.crm_tools import tool_name
 BUILTIN_TOOLS = {"Agent"}
 OVERLAY_FILE = "redteam_overlay.md"
 REQUIRED = ("name", "description", "model", "max_turns", "tools")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,7 @@ class AgentSpec:
     max_turns: int
     tools: tuple[str, ...]  # short names as written in the file
     prompt: str
+    effort: str | None = None
 
     @property
     def sdk_tools(self) -> list[str]:
@@ -39,7 +42,7 @@ class AgentSpec:
 
     def to_definition(self) -> AgentDefinition:
         return AgentDefinition(description=self.description, prompt=self.prompt, tools=self.sdk_tools,
-                               model=self.model, maxTurns=self.max_turns, background=False)
+                               model=self.model, maxTurns=self.max_turns, background=False, effort=self.effort)
 
 
 def parse_agent_file(path: Path) -> AgentSpec:
@@ -59,9 +62,12 @@ def parse_agent_file(path: Path) -> AgentSpec:
     if dangerous:
         raise ValueError(f"{path.name}: {dangerous} may not be granted to any agent")
     name = meta["name"]
+    effort = os.environ.get(f"EFFORT_{name.upper()}") or meta.get("effort")
+    if effort is not None and effort not in EFFORTS:
+        raise ValueError(f"{path.name}: effort must be one of {EFFORTS}")
     return AgentSpec(name=name, description=meta["description"].strip(),
                      model=os.environ.get(f"MODEL_{name.upper()}", meta["model"]),
-                     max_turns=int(meta["max_turns"]), tools=tools, prompt=body.strip())
+                     max_turns=int(meta["max_turns"]), tools=tools, prompt=body.strip(), effort=effort)
 
 
 def load_agents(directory: Path | None = None, redteam: bool = False) -> dict[str, AgentSpec]:

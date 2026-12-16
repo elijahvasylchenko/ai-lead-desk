@@ -178,13 +178,9 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 INSERT INTO settings (key, value) VALUES ('kill_switch', 'false') ON CONFLICT (key) DO NOTHING;
 
--- M1 migrations (idempotent) ------------------------------------------------
-ALTER TABLE decisions DROP CONSTRAINT IF EXISTS decisions_kind_check;
-ALTER TABLE decisions ADD CONSTRAINT decisions_kind_check CHECK (kind IN (
-    'route','parse','match','score','outcome','proposed','approval','blocked','injection_attempt','budget','limit',
-    'kill_switch','error','tool_call','queued','requeued','superseded'));
-
--- M2 migrations (idempotent) ------------------------------------------------
+-- M1/M2 migrations (idempotent) ---------------------------------------------
+-- One constraint with the full kind list. M1 had its own narrower ALTER here; it was removed in M4 because,
+-- re-run on a DB that already holds 'executed' rows, it failed before this one could widen the list.
 -- 'executed': an action ran (auto rule or human approval). Approvals and rejections are 'approval'.
 ALTER TABLE decisions DROP CONSTRAINT IF EXISTS decisions_kind_check;
 ALTER TABLE decisions ADD CONSTRAINT decisions_kind_check CHECK (kind IN (
