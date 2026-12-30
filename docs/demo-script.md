@@ -1,6 +1,6 @@
 # 90-second demo script
 
-A silent screen recording for an Upwork profile or a client call: on-screen captions, no voiceover. It follows the brief's order: an inbound lead, scored with reasons, a drafted reply, approve and send, an injection blocked, the kill switch, the metrics.
+A silent screen recording for a portfolio or a client call: on-screen captions, no voiceover. It follows the brief's order: an inbound lead, scored with reasons, a drafted reply, approve and send, an injection blocked, the kill switch, the metrics.
 
 ## Before recording
 

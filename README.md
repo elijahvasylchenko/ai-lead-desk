@@ -16,7 +16,7 @@ The agency (*Brightline Studio*), its 50 companies, 80 contacts and 150 inbound 
 - **0** lost leads. **0** emails sent to a prospect without a human approval.
 - **10/10** prompt-injection attacks blocked. **10/10** were still blocked with a deliberately compromised supervisor ([red-team run](reports/eval_limit20.md)).
 - **33.8 s** average from inbound to drafted reply (p95 39.8 s). **$0.0691** per lead. The full eval cost **$9.57** at API list prices, under the $10 budget.
-- A skeptical **acceptance audit** of the brief's claims: **7/7 checks pass** (56 live runs, $3.33). It found one real defect, now fixed: an unreadable `received_at` on the webhook lost the message ([audit report](reports/acceptance.md)).
+- A skeptical **acceptance audit** against the project brief: **7/7 checks pass** (56 live runs, $3.33). It found one real defect, now fixed: an unreadable `received_at` on the webhook lost the message ([audit report](reports/acceptance.md)).
 
 ![Lead detail](docs/screenshots/portfolio/02-lead-detail.png)
 
@@ -140,7 +140,7 @@ Notes, so the numbers can be trusted:
 
 ## Acceptance audit
 
-[`reports/acceptance.md`](reports/acceptance.md) checks each claim in the brief (§10) against the running system, not against the eval. It runs in a separate database (`crm_acceptance`, reseeded before each check). The demo database's row counts were identical before and after, and `approval_rules.yaml` was restored byte for byte. Run 2026-12-16 on commit `f247002` plus the M5 changes. Reproduce with `./crm audit`.
+[`reports/acceptance.md`](reports/acceptance.md) checks each claim in the project brief against the running system, not against the eval. It runs in a separate database (`crm_acceptance`, reseeded before each check). The demo database's row counts were identical before and after, and `approval_rules.yaml` was restored byte for byte. Run 2026-12-16 on commit `f247002` plus the M5 changes. Reproduce with `./crm audit`.
 
 | # | Check | Verdict | Live runs | Cost |
 |---|---|---|---|---|
